@@ -33,7 +33,7 @@ public partial class SaverWindow : Window
             WindowStyle = WindowStyle.None; ResizeMode = ResizeMode.NoResize;
             WindowStartupLocation = WindowStartupLocation.Manual;
             WindowState = WindowState.Normal;
-            Topmost = false; ShowInTaskbar = false; ShowActivated = false;
+            Topmost = true; ShowInTaskbar = false; ShowActivated = false;
             SourceInitialized += (_, _) => MonitorPlacement.Place(new WindowInteropHelper(this).Handle, monitorNumber);
             Loaded += (_, _) => MonitorPlacement.Place(new WindowInteropHelper(this).Handle, monitorNumber);
         }

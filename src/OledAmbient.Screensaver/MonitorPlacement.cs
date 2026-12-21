@@ -52,8 +52,9 @@ internal static class MonitorPlacement
     {
         var bounds = Select(number).Bounds;
         // Native pixels avoid WPF unit conversion errors with mixed monitor DPI.
-        if (!SetWindowPos(window, 0, bounds.Left, bounds.Top,
-            bounds.Right - bounds.Left, bounds.Bottom - bounds.Top, 0x0014))
+        // HWND_TOPMOST + SWP_NOACTIVATE: cover normal windows without taking focus.
+        if (!SetWindowPos(window, new nint(-1), bounds.Left, bounds.Top,
+            bounds.Right - bounds.Left, bounds.Bottom - bounds.Top, 0x0010))
             throw new Win32Exception(Marshal.GetLastWin32Error());
     }
 }
