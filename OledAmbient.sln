@@ -1,0 +1,30 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OledAmbient.Core", "src\OledAmbient.Core\OledAmbient.Core.csproj", "{678AE3D1-7275-4BF9-A2AB-C7FB1C83EB11}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OledAmbient.Server", "src\OledAmbient.Server\OledAmbient.Server.csproj", "{678AE3D1-7275-4BF9-A2AB-C7FB1C83EB12}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OledAmbient.Screensaver", "src\OledAmbient.Screensaver\OledAmbient.Screensaver.csproj", "{678AE3D1-7275-4BF9-A2AB-C7FB1C83EB13}"
+EndProject
+Global
+ GlobalSection(SolutionConfigurationPlatforms) = preSolution
+  Debug|Any CPU = Debug|Any CPU
+  Release|Any CPU = Release|Any CPU
+ EndGlobalSection
+ GlobalSection(ProjectConfigurationPlatforms) = postSolution
+  {678AE3D1-7275-4BF9-A2AB-C7FB1C83EB11}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+  {678AE3D1-7275-4BF9-A2AB-C7FB1C83EB11}.Debug|Any CPU.Build.0 = Debug|Any CPU
+  {678AE3D1-7275-4BF9-A2AB-C7FB1C83EB11}.Release|Any CPU.ActiveCfg = Release|Any CPU
+  {678AE3D1-7275-4BF9-A2AB-C7FB1C83EB11}.Release|Any CPU.Build.0 = Release|Any CPU
+  {678AE3D1-7275-4BF9-A2AB-C7FB1C83EB12}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+  {678AE3D1-7275-4BF9-A2AB-C7FB1C83EB12}.Debug|Any CPU.Build.0 = Debug|Any CPU
+  {678AE3D1-7275-4BF9-A2AB-C7FB1C83EB12}.Release|Any CPU.ActiveCfg = Release|Any CPU
+  {678AE3D1-7275-4BF9-A2AB-C7FB1C83EB12}.Release|Any CPU.Build.0 = Release|Any CPU
+  {678AE3D1-7275-4BF9-A2AB-C7FB1C83EB13}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+  {678AE3D1-7275-4BF9-A2AB-C7FB1C83EB13}.Debug|Any CPU.Build.0 = Debug|Any CPU
+  {678AE3D1-7275-4BF9-A2AB-C7FB1C83EB13}.Release|Any CPU.ActiveCfg = Release|Any CPU
+  {678AE3D1-7275-4BF9-A2AB-C7FB1C83EB13}.Release|Any CPU.Build.0 = Release|Any CPU
+ EndGlobalSection
+EndGlobal

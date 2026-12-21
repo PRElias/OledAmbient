@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/OledAmbient.Screensaver/MonitorPlacement.cs" Link="MonitorPlacement.cs" />
+    <Compile Include="../../src/OledAmbient.Screensaver/CursorParking.cs" Link="CursorParking.cs" />
+  </ItemGroup>
+</Project>

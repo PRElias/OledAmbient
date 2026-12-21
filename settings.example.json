@@ -1,0 +1,14 @@
+{
+  "monitorNumber": 1,
+  "videoPath": "C:\\Videos\\ambient.webm",
+  "brightness": 0.55,
+  "videoOpacity": 0.4,
+  "fps": 30,
+  "shiftSeconds": 60,
+  "shiftPixels": 80,
+  "blackoutMinutes": 15,
+  "showClock": true,
+  "showHardware": true,
+  "showAudio": true,
+  "demo": false
+}

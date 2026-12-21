@@ -1,0 +1,33 @@
+**/bin/
+**/obj/
+.vs/
+artifacts/
+*.user
+*.suo
+
+# Local settings, logs and browser profiles
+**/settings.json
+**/settings.local.json
+**/appsettings.*.local.json
+**/WebView2/
+*.log
+*.backup.json
+screenshots/
+test-results/
+playwright-report/
+node_modules/
+__pycache__/
+*.py[cod]
+.venv/
+
+# Credentials and machine-local tooling
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+.aws/
+.ssh/
+.codex/

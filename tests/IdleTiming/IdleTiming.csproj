@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/OledAmbient.Screensaver/IdleTiming.cs" Link="IdleTiming.cs" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>OledAmbient</title>
+  <link rel="stylesheet" href="ambient.css">
+  <script defer src="signalr-lite.js"></script>
+  <script defer src="ambient.js"></script>
+</head>
+<body>
+  <main id="scene">
+    <video id="background" muted loop playsinline preload="metadata" aria-hidden="true"></video>
+    <div id="vignette"></div>
+    <div id="widgets">
+      <section class="clock" id="clock-widget">
+        <div class="eyebrow"><span class="dot"></span> OLED AMBIENT</div>
+        <time id="clock">--:--</time>
+        <div id="date"></div>
+      </section>
+      <section id="hardware" aria-label="Monitoramento de hardware">
+        <div class="section-title">SISTEMA <span id="hardware-status">CONECTANDO</span></div>
+        <div class="metric" data-metric="cpu">
+          <div class="metric-top"><span>CPU</span><span class="temp" id="cpu-temp">—</span></div>
+          <div class="value" id="cpu-load">—</div><div class="track"><i id="cpu-bar"></i></div>
+          <div class="device" id="cpu-name"></div>
+        </div>
+        <div class="metric" data-metric="gpu">
+          <div class="metric-top"><span>GPU</span><span class="temp" id="gpu-temp">—</span></div>
+          <div class="value" id="gpu-load">—</div><div class="track"><i id="gpu-bar"></i></div>
+          <div class="device" id="gpu-name"></div>
+        </div>
+        <div class="metric" data-metric="ram">
+          <div class="metric-top"><span>MEMÓRIA</span></div>
+          <div class="value" id="ram-load">—</div><div class="track"><i id="ram-bar"></i></div>
+        </div>
+      </section>
+      <section id="audio" aria-label="Espectro de áudio">
+        <canvas id="visualizer"></canvas>
+        <div class="audio-label">
+          <span>ESPECTRO / 35 Hz – 16 kHz</span>
+          <span id="audio-status">CONECTANDO</span>
+        </div>
+      </section>
+      <div id="notice" role="status"></div>
+    </div>
+  </main>
+  <div id="boot" role="status">Iniciando OledAmbient…</div>
+</body>
+</html>
