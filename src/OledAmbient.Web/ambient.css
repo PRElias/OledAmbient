@@ -22,6 +22,9 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#000;color:
 .track i{display:block;height:100%;width:0;background:var(--accent);transition:width .7s ease}
 .device{color:var(--muted);font-size:clamp(9px,.7vw,12px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:7px}
 #audio{position:absolute;left:var(--pad);right:var(--pad);bottom:13%;height:19%}
+#news{position:absolute;left:var(--pad);top:43%;width:55%;max-height:21%;pointer-events:none}
+#news-title{margin:.5em 0 .6em;font-size:clamp(17px,1.6vw,32px);font-weight:300;line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#news-credit{font-size:clamp(9px,.7vw,13px);line-height:1.5;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #visualizer{width:100%;height:calc(100% - 24px);display:block}
 .audio-label{display:flex;justify-content:space-between;margin-top:9px;gap:10px}
 #notice{position:absolute;left:var(--pad);bottom:7%;font-size:11px;color:var(--muted);letter-spacing:.08em}
@@ -29,3 +32,4 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#000;color:
 [hidden]{display:none!important}
 @media(max-width:750px){:root{--pad:35px}.clock,#hardware{top:10%}#hardware{width:38%}#clock{font-size:13vw}.eyebrow,.section-title,.audio-label{letter-spacing:.08em}#audio{bottom:15%}}
 @media(max-height:520px){.clock,#hardware{top:8%}.metric{padding-top:7px}.device{display:none}#audio{bottom:10%;height:17%}}
+@media(max-width:750px){#news{top:44%;width:53%}#news-title{-webkit-line-clamp:2;font-size:16px}}

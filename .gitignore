@@ -12,6 +12,9 @@ artifacts/
 **/WebView2/
 *.log
 *.backup.json
+**/news-history.json*
+**/news-feed-cache.json*
+**/news-sources.json
 screenshots/
 test-results/
 playwright-report/

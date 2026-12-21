@@ -10,5 +10,8 @@
   "showClock": true,
   "showHardware": true,
   "showAudio": true,
+  "showNews": true,
+  "newsSeconds": 15,
+  "newsRefreshMinutes": 15,
   "demo": false
 }

@@ -7,10 +7,17 @@ const http = require('node:http');
 const assert = require('node:assert/strict');
 const root = path.resolve(__dirname,'../src/OledAmbient.Web');
 const config={brightness:.55, videoOpacity:.4, fps:30, shiftSeconds:60, shiftPixels:80, blackoutMinutes:1,
-    showClock:true, showHardware:true, showAudio:true, demo:true, videoStatus:'sample'};
+    showClock:true, showHardware:true, showAudio:true, showNews:true, newsSeconds:5, demo:true, videoStatus:'sample'};
+const news=Array.from({length:3},(_,i)=>({title:'Manchete de teste '+(i+1),url:'https://example.invalid/'+i,
+  source:'Fonte de teste',author:'Autora de teste',publishedAt:'2026-12-21T12:00:00Z'}));
+const shown=[];
 const server=http.createServer((req,res)=>{
   const url=new URL(req.url,'http://localhost');
   if(url.pathname==='/api/config'){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify(config));}
+  if(url.pathname==='/api/news'){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify(news));}
+  if(url.pathname==='/api/news/shown'&&req.method==='POST'){
+    let body='';req.on('data',chunk=>body+=chunk);req.on('end',()=>{shown.push(JSON.parse(body).url);res.statusCode=204;res.end();});return;
+  }
   const file=path.join(root,url.pathname==='/'?'index.html':url.pathname==='/api/video'?'media/ambient.mp4':url.pathname.slice(1));
   if(!file.startsWith(root+path.sep)||!fs.existsSync(file)){res.statusCode=404;return res.end();}
   const ext=path.extname(file);
@@ -45,12 +52,50 @@ const server=http.createServer((req,res)=>{
     assert.equal(await page.locator('#background').evaluate(el=>el.loop&&el.muted),true);
     const pixels=await page.locator('#visualizer').evaluate(el=>el.getContext('2d').getImageData(0,0,el.width,el.height).data.some(x=>x>0));
     assert.equal(pixels,true);
+    await page.waitForFunction(()=>document.querySelector('#news-title').textContent.includes('Manchete de teste 1'));
+    await page.waitForTimeout(100);
+    assert.equal(await page.locator('#news a,#news img').count(),0);
+    assert.match(await page.locator('#news-credit').textContent(),/Fonte de teste.*Autora de teste/);
+    assert.deepEqual(shown,[news[0].url]);
+    await page.clock.runFor(5500);
+    await page.waitForFunction(()=>document.querySelector('#news-title').textContent.includes('Manchete de teste 2'));
+    await page.waitForTimeout(100);
+    assert.deepEqual(shown,[news[0].url,news[1].url]);
     if(process.env.SCREENSHOT) await page.screenshot({path:process.env.SCREENSHOT});
     await page.clock.fastForward(61000);
     assert.equal(await page.locator('#scene').evaluate(el=>el.hidden),true);
     assert.equal(await page.locator('#background').evaluate(el=>el.paused),true);
+    await page.waitForTimeout(100);
+    const recordedAtBlackout=shown.length;
+    await page.clock.runFor(10000);
+    assert.equal(shown.length,recordedAtBlackout);
     assert.deepEqual(errors,[]);
-    console.log('Frontend: telemetry, video attributes, spectrum, blackout and no JS exceptions OK (mock backend).');
+    await page.close();
+    const failures=[
+      {name:'RSS HTTP 500',url:'**/api/news',response:{status:500,body:'unavailable'}},
+      {name:'JSON inválido',url:'**/api/news',response:{contentType:'application/json',body:'{broken'}},
+      {name:'Itens inválidos',url:'**/api/news',response:{json:[null,{},'broken',{title:'Inválida',url:123}]}},
+      {name:'Gravação indisponível',url:'**/api/news/shown',response:{status:500,body:'disk unavailable'}},
+      {name:'Módulo de notícias com falha',url:'**/news.js',response:{contentType:'text/javascript',body:'throw new Error("News failure test");'}}
+    ];
+    for(const failure of failures){
+      const isolated=await browser.newPage({viewport:{width:1600,height:900}});
+      await isolated.clock.install();
+      await isolated.route(failure.url,route=>route.fulfill(failure.response));
+      await isolated.goto('http://127.0.0.1:'+server.address().port);
+      await isolated.waitForFunction(()=>document.querySelector('#boot').hidden);
+      await isolated.clock.runFor(2000);
+      assert.equal(await isolated.locator('#scene').evaluate(el=>el.hidden),false,failure.name);
+      assert.equal(await isolated.locator('#background').evaluate(el=>el.loop&&el.muted),true,failure.name);
+      const clock=await isolated.locator('#clock').textContent();
+      assert.notEqual(clock,'--:--',failure.name);
+      await isolated.clock.fastForward(60000);
+      assert.notEqual(await isolated.locator('#clock').textContent(),clock,failure.name+' mantém o relógio');
+      assert.equal(await isolated.locator('#scene').evaluate(el=>el.hidden),true,failure.name+' mantém o blackout');
+      await isolated.close();
+    }
+    console.log('Falhas de RSS, JSON, itens, gravação e módulo JS não interromperam relógio, vídeo ou blackout.');
+    console.log('Frontend: telemetry, spectrum, news rotation, recording only displayed titles, blackout OK (mock backend).');
   } catch(e){console.error(e);process.exitCode=1;}
   finally{await browser?.close();server.close();}
 })();

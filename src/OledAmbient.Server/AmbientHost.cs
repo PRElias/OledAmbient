@@ -11,7 +11,7 @@ public sealed class TelemetryHub : Hub { }
 
 public static class AmbientHost
 {
-    public static async Task<WebApplication> StartAsync(Settings settings)
+    public static async Task<WebApplication> StartAsync(Settings settings, NewsStore? newsStore = null)
     {
         var root = Path.Combine(AppContext.BaseDirectory, "wwwroot");
         if (!File.Exists(Path.Combine(root,"index.html")))
@@ -24,6 +24,20 @@ public static class AmbientHost
         builder.Services.AddSingleton(settings);
         builder.Services.AddSignalR();
         builder.Services.AddHostedService<TelemetryWorker>();
+        builder.Services.AddSingleton(newsStore ?? new NewsStore(Settings.Folder));
+        builder.Services.AddHttpClient("news", client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(10);
+            client.MaxResponseContentBufferSize = 4 * 1024 * 1024;
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("OledAmbient/1.0 (RSS reader)");
+        }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+        {
+            AllowAutoRedirect = true,
+            MaxAutomaticRedirections = 5,
+            AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate
+        });
+        builder.Services.AddSingleton<NewsService>();
+        builder.Services.AddHostedService(sp => sp.GetRequiredService<NewsService>());
         var app = builder.Build();
         app.Use(async (context, next) =>
         {
@@ -61,9 +75,16 @@ public static class AmbientHost
             return Results.Ok(new {
                 settings.Brightness, settings.VideoOpacity, settings.Fps, settings.ShiftSeconds,
                 settings.ShiftPixels, settings.BlackoutMinutes, settings.ShowClock, settings.ShowHardware,
-                settings.ShowAudio, settings.Demo, videoStatus
+                settings.ShowAudio, settings.ShowNews, settings.NewsSeconds, settings.Demo, videoStatus
             });
         });
+        app.MapGet("/api/news", (HttpContext ctx, NewsService news) =>
+        {
+            ctx.Response.Headers.CacheControl = "no-store";
+            return Results.Ok(news.Catalog());
+        });
+        app.MapPost("/api/news/shown", (ShownNewsRequest request, NewsService news) =>
+            news.RecordShown(request.Url) ? Results.NoContent() : Results.NotFound());
         app.MapGet("/api/video", (HttpContext ctx) =>
         {
             if (!File.Exists(video)) return Results.NotFound();

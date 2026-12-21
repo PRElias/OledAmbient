@@ -6,6 +6,7 @@
   <title>OledAmbient</title>
   <link rel="stylesheet" href="ambient.css">
   <script defer src="signalr-lite.js"></script>
+  <script defer src="news.js"></script>
   <script defer src="ambient.js"></script>
 </head>
 <body>
@@ -34,6 +35,11 @@
           <div class="metric-top"><span>MEMÓRIA</span></div>
           <div class="value" id="ram-load">—</div><div class="track"><i id="ram-bar"></i></div>
         </div>
+      </section>
+      <section id="news" aria-label="Manchetes de notícias" hidden>
+        <div class="eyebrow">NOTÍCIAS</div>
+        <div id="news-title"></div>
+        <div id="news-credit"></div>
       </section>
       <section id="audio" aria-label="Espectro de áudio">
         <canvas id="visualizer"></canvas>

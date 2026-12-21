@@ -1,0 +1,21 @@
+[
+  {
+    "name": "Agência Brasil",
+    "id": "agencia-brasil",
+    "feedUrl": "https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml",
+    "articleHost": "agenciabrasil.ebc.com.br",
+    "enabled": true
+  },
+  {
+    "name": "Câmara dos Deputados",
+    "feedUrl": "https://www.camara.leg.br/noticias/rss/ultimas-noticias",
+    "articleHost": "www.camara.leg.br",
+    "enabled": true
+  },
+  {
+    "name": "Agência Senado",
+    "feedUrl": "https://www12.senado.leg.br/noticias/rss",
+    "articleHost": "www12.senado.leg.br",
+    "enabled": true
+  }
+]

@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 const $ = id => document.getElementById(id);
 const scene=$('scene'), video=$('background'), canvas=$('visualizer'), ctx=canvas.getContext('2d');
 const bands = new Float32Array(64), target = new Float32Array(64);
@@ -65,12 +65,13 @@ function blackout() {
   black=true;
   scene.style.transition='none'; scene.style.opacity='0'; scene.hidden=true; video.pause();
   cancelAnimationFrame(animation); clearInterval(clockTimer); clearInterval(shiftTimer); clearInterval(staleTimer);
+  try { window.AmbientNews?.stop(); } catch(e) { console.warn(e); }
   hub?.stop();
 }
 function post(message) { window.chrome?.webview?.postMessage(message); }
 addEventListener('keydown', e=>post(e.key==='Escape'?'escape':'activity'));
 addEventListener('pointerdown',()=>post('activity'));
-addEventListener('pagehide',()=>{hub?.stop();clearTimeout(blackTimer);});
+addEventListener('pagehide',()=>{hub?.stop();clearTimeout(blackTimer);try{window.AmbientNews?.stop();}catch(e){console.warn(e);}});
 async function init() {
   try {
     const response=await fetch('/api/config',{cache:'no-store'});
@@ -100,6 +101,7 @@ async function init() {
     if(config.showAudio) animation=requestAnimationFrame(draw);
     $('boot').hidden=true; scene.style.opacity=config.brightness;
     blackTimer=setTimeout(blackout,config.blackoutMinutes*60000);
+    try { if(config.showNews) window.AmbientNews?.start(config); } catch(e) { console.warn(e); }
   } catch (e) { $('boot').textContent='OledAmbient: configuração indisponível. Reabra o aplicativo.'; console.error(e); }
 }
 init();

@@ -1,6 +1,6 @@
 ﻿# OledAmbient
 
-Protetor de tela local para Windows 11, orientado a OLED: vídeo em loop, relógio, uso/temperatura da CPU e GPU, uso de memória e espectro sonoro. O tema padrão é original, escuro e discreto. Não depende do Wallpaper Engine, de um navegador aberto, CDN, nuvem ou microfone.
+Aplicativo ambiente para Windows 11, orientado a OLED: vídeo em loop, relógio, uso/temperatura da CPU e GPU, uso de memória, espectro sonoro e manchetes alternadas com histórico local de links. O tema padrão é original, escuro e discreto. Não depende do Wallpaper Engine, de um navegador aberto, serviço de IA ou microfone. As notícias usam feeds RSS públicos e podem ser desativadas.
 
 > A compilação e a publicação foram validadas no Windows. A disponibilidade dos sensores varia conforme o hardware e os drivers. O modo demo é explicitamente identificado e usa dados simulados.
 
@@ -9,7 +9,7 @@ Protetor de tela local para Windows 11, orientado a OLED: vídeo em loop, relóg
 - Windows 11 x64 recomendado; teste inicial em x64. ARM64 não foi validado, especialmente os drivers de sensores.
 - [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), incluindo Desktop Runtime e ASP.NET Core Runtime para execução framework-dependent. IDE opcional: Visual Studio com suporte ao .NET 10 e ao desenvolvimento desktop .NET, ou VS Code.
 - [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/), normalmente presente no Windows 11. Instale se o WebView2 não inicializar.
-- Acesso ao NuGet para o primeiro restore. Depois de publicar, a interface não usa internet.
+- Acesso ao NuGet para o primeiro restore. A interface é servida localmente; com notícias habilitadas, o servidor consulta os feeds configurados pela internet. Com `showNews: false`, essas consultas são desativadas.
 - Dependências fixadas no projeto: [LibreHardwareMonitorLib 0.9.6](https://www.nuget.org/packages/LibreHardwareMonitorLib/0.9.6), [NAudio 2.2.1](https://www.nuget.org/packages/NAudio/2.2.1), [Microsoft.Web.WebView2 1.0.2903.40](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.2903.40). São versões explícitas para reprodutibilidade, não necessariamente as mais recentes. Verifique atualizações antes de distribuir o projeto.
 - A leitura de certos sensores pode exigir privilégios de administrador e/ou depender do driver suportado pelo LibreHardwareMonitor. A versão 0.9.6 utiliza PawnIO para acesso de baixo nível: quando necessário, consulte a documentação oficial do [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) e do [PawnIO](https://pawnio.eu/) sobre instalação e compatibilidade. O aplicativo não instala o driver automaticamente. Não desative proteções do Windows para fazê-los funcionar.
 
@@ -61,6 +61,9 @@ dotnet run --project src/OledAmbient.Screensaver -- --config
 | shiftPixels | 80 | Raio máximo configurado; 0 a 200, limitado ao espaço da tela. |
 | blackoutMinutes | 15 | Depois desse tempo a tela fica preta, vídeo e animações param; 1 a 120. |
 | showClock / showHardware / showAudio | true | Ativa cada conjunto de elementos; desativar hardware/áudio evita sua captura. |
+| showNews | true | Exibe manchetes sem imagens, sem interação, e mantém histórico dos links apresentados. Desativar evita as consultas aos feeds. |
+| newsSeconds | 15 | Intervalo de alternância de manchetes; 5 a 120 segundos. |
+| newsRefreshMinutes | 15 | Intervalo de atualização dos feeds; 5 a 120 minutos. O cache evita novas consultas a cada abertura. |
 | demo | false | Simulação, sem consultar hardware ou áudio. |
 
 Exemplo: `"videoPath": "D:\\Wallpapers\\meu-video.mp4"` (duas barras invertidas por separador em JSON). Também aceita variáveis de ambiente como %USERPROFILE%. O vídeo é sempre mudo: a visualização responde ao áudio **já reproduzido** pelo Windows. O arquivo `settings.example.json` é somente um modelo; ajuste o caminho.
@@ -108,6 +111,46 @@ O script desativa o protetor de tela nativo, que escurece as demais telas, e reg
 
 O argumento `--idle=30` executa o observador; `--stop-idle` solicita sua parada. O argumento `/s` e o atalho do executável continuam abrindo a janela imediatamente. Para usar a integração nativa do Windows, há também `tools\enable-screensaver.ps1`, mas ela escurece os outros monitores.
 
+### Manchetes e histórico dos links
+
+As manchetes alternam a cada 15 segundos, com fonte, autoria quando disponível no RSS e data de publicação. Não há imagens nem links clicáveis na tela: o comportamento de encerrar por atividade continua igual. A alternância para durante o blackout e quando a página não está visível. O modo demo não consulta feeds nem registra notícias reais.
+
+**A tela tem prioridade sobre as notícias.** Rede indisponível, timeout, feed inválido ou falha no cache/histórico não fecham a janela nem interrompem relógio, vídeo, áudio ou blackout. As consultas e gravações ficam em segundo plano; a interface consulta somente o catálogo em memória. O módulo visual de notícias é separado do restante da tela. Em caso de falha, mantém as manchetes disponíveis ou fica sem notícias. Se não for possível gravar no disco, os registros desse período podem não ser salvos, mas a exibição continua.
+
+### Personalizar as fontes RSS
+
+Na primeira abertura com notícias habilitadas, o aplicativo tenta criar `%LOCALAPPDATA%\OledAmbient\news-sources.json` com as três fontes iniciais. Edite esse arquivo para adicionar, remover ou desativar fontes; as alterações são aplicadas na **próxima abertura da janela**. O arquivo `news-sources.example.json` no repositório serve como modelo e não é a configuração ativa.
+
+Cada fonte precisa de `feedUrl`; `name` define o crédito mostrado na tela. Por exemplo, substitua a URL ilustrativa abaixo pelo feed escolhido:
+
+```json
+[
+  {
+    "name": "Minha fonte de notícias",
+    "feedUrl": "https://example.org/rss.xml",
+    "enabled": true
+  }
+]
+```
+
+`enabled: false` desativa uma fonte sem removê-la. `articleHost` é opcional: se definido, aceita apenas links de matérias nesse domínio; omita-o para feeds que distribuam links de outros domínios. Use nomes distintos. O `id` é opcional; mantenha `agencia-brasil` nessa fonte para preservar a exclusão da seção Parceiros. Há suporte a RSS e Atom, URLs HTTP/HTTPS e redirecionamentos. Verifique se o veículo permite reutilizar suas manchetes com os créditos apropriados.
+
+São consideradas até 32 entradas, com no máximo três consultas simultâneas, limite de tamanho e timeout por feed. Entradas inválidas são ignoradas individualmente. Se o arquivo de fontes inteiro estiver malformado ou não puder ser lido, as notícias ficam desativadas naquela abertura e a tela continua funcionando. Uma lista vazia `[]` desativa todas as fontes. Alterar a lista invalida o cache anterior de feeds para evitar mostrar fontes removidas; o histórico de notícias já apresentadas é preservado.
+
+O arquivo `%LOCALAPPDATA%\OledAmbient\news-history.json` armazena até **1.000 links distintos efetivamente apresentados**, com `title`, `url`, `source`, `author`, `publishedAt`, `firstShownAt`, `lastShownAt` e `showCount`. A ordem é da exibição mais recente para a mais antiga. Repetições atualizam o registro e a contagem; ao exceder o limite, sai o link há mais tempo sem aparecer. As datas no JSON usam ISO 8601. Abra o arquivo no editor e copie o campo `url` da notícia desejada para seu navegador.
+
+O arquivo separado `news-feed-cache.json`, na mesma pasta, guarda os itens recebidos dos feeds; receber uma notícia não a inclui no histórico de exibição. Sem conexão, o aplicativo tenta usar o cache ou as notícias já apresentadas, mantendo a data original. Ambos os arquivos são locais e estão no `.gitignore`. As gravações do histórico são sincronizadas entre processos e substituem o arquivo após a escrita. Um JSON inválido é preservado em uma cópia `.corrupt-*` antes de ser recriado.
+
+Fontes iniciais, com crédito preservado e link original no histórico:
+
+| Fonte | RSS | Condições publicadas pela fonte |
+|---|---|---|
+| Agência Brasil | [Últimas notícias](https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml) | A [EBC](https://www.ebc.com.br/sobre/sala-de-imprensa) informa reprodução gratuita para fins não comerciais, com crédito, e ressalva material de terceiros. O leitor exclui links da seção Parceiros; conteúdos de terceiros podem ter condições próprias. |
+| Câmara dos Deputados | [Últimas notícias](https://www.camara.leg.br/noticias/rss/ultimas-noticias) | Os [termos do portal](https://www2.camara.leg.br/termo-de-uso-e-politica-de-privacidade/termos-gerais) permitem reprodução com fonte e autoria quando houver, citando trechos entre aspas. |
+| Agência Senado | [Notícias](https://www12.senado.leg.br/noticias/rss) | A [política de uso](https://www12.senado.leg.br/assessoria-de-imprensa/noticias/politica-de-uso) permite reprodução sem descaracterizar o conteúdo, com crédito à agência e ao autor. |
+
+Os termos do aplicativo não substituem os direitos dos veículos sobre as notícias. Para redistribuição comercial, confira as condições de cada fonte, especialmente as da EBC.
+
 ## 5. Organização e personalização
 
 ```
@@ -131,6 +174,8 @@ O ícone fica em `src/OledAmbient.Screensaver/Assets/`. Para regenerar os arquiv
 
 - GET `/api/config`: configurações visuais e estado do vídeo, sem divulgar o caminho local.
 - GET `/api/video`: vídeo configurado, com HTTP Range.
+- GET `/api/news`: manchetes disponíveis, sem HTML, imagens ou corpo das matérias.
+- POST `/api/news/shown`: confirma a apresentação de uma notícia disponível e grava seu link no histórico local.
 - WebSocket `/hub`: SignalR JSON, mensagens `telemetry` com `hardware` (cpuLoad, cpuTemp, gpuLoad, gpuTemp, ramLoad, cpuName, gpuName, status) e `audio` (bands, level, status). Números ausentes são null. Sem CORS, restrição de Host e Origin. Não exponha o servidor para a rede.
 - FFT de 4096 amostras com janela Hann, 64 faixas logarítmicas entre 35 Hz e até 16 kHz/Nyquist, amplitude visual normalizada; não é um instrumento de medição calibrado.
 
@@ -153,6 +198,7 @@ Preto absoluto no fundo/blackout, opacidade configurável, deslocamento periódi
 ```powershell
 dotnet build -c Release
 dotnet run --project tests/IdleTiming -c Release
+dotnet run --project tests/News -c Release
 # Consulta os monitores conectados e o centro do monitor principal; requer Windows:
 dotnet run --project tests/MonitorPlacement -c Release
 node --check src/OledAmbient.Web/ambient.js
@@ -172,10 +218,10 @@ Os testes de protocolo usam WebSocket simulado e não substituem testes de integ
 
 ## 8. Privacidade e publicação do código
 
-O aplicativo não usa chaves de API nem envia telemetria para serviços externos. As leituras de hardware e áudio são transmitidas para a interface pelo servidor local em `127.0.0.1`. O observador consulta o tempo desde a última entrada de mouse/teclado; ele não registra o conteúdo digitado.
+O aplicativo não exige chaves de API nem envia leituras de hardware ou áudio para serviços externos. Essas leituras são transmitidas para a interface pelo servidor local em `127.0.0.1`. Com notícias habilitadas, há consultas aos feeds configurados, que recebem uma requisição de rede normal; descrições, imagens e rastreadores embutidos nos feeds não são carregados pela interface. O observador consulta o tempo desde a última entrada de mouse/teclado; ele não registra o conteúdo digitado.
 
-As preferências ficam em `%LOCALAPPDATA%\OledAmbient\settings.json`. Essa pasta também pode conter `errors.log` e o perfil/cache `WebView2`. Configurações e logs podem incluir caminhos pessoais; não os publique. O script de ativação do protetor nativo pode gerar `artifacts\screensaver-settings.backup.json`, com preferências locais do Windows.
+As preferências ficam em `%LOCALAPPDATA%\OledAmbient\settings.json`. Essa pasta também pode conter `errors.log`, `news-sources.json`, os arquivos de notícias e o perfil/cache `WebView2`. Configurações e logs podem incluir caminhos pessoais; fontes personalizadas podem conter URLs privadas, e o histórico de notícias revela o que foi apresentado no computador. Não publique esses arquivos. O script de ativação do protetor nativo pode gerar `artifacts\screensaver-settings.backup.json`, com preferências locais do Windows.
 
-O `.gitignore` exclui `bin/`, `obj/`, `artifacts/`, configurações locais, logs, perfis do WebView2 e formatos comuns de credenciais. Os diretórios de compilação podem conter caminhos do usuário, símbolos de depuração e dependências baixadas. Mantenha no repositório os fontes em `src/`, os testes em `tests/`, os scripts em `tools/`, os arquivos da solução, este README, o `.gitignore` e `settings.example.json`. O ícone e o vídeo de exemplo em `src/` fazem parte do projeto.
+O `.gitignore` exclui `bin/`, `obj/`, `artifacts/`, configurações locais, logs, perfis do WebView2 e formatos comuns de credenciais. Os diretórios de compilação podem conter caminhos do usuário, símbolos de depuração e dependências baixadas. Mantenha no repositório os fontes em `src/`, os testes em `tests/`, os scripts em `tools/`, os arquivos da solução, este README, o `.gitignore`, `settings.example.json` e `news-sources.example.json`. O ícone e o vídeo de exemplo em `src/` fazem parte do projeto.
 
 Antes de enviar pelo Git, confira `git status --short` e `git diff --cached`. O `.gitignore` não remove arquivos que já estejam rastreados ou no histórico, nem é aplicado ao enviar arquivos manualmente pelo navegador ou compactar a pasta inteira. Para distribuir executáveis, revise o conteúdo da pasta publicada e use um pacote separado do código-fonte.
