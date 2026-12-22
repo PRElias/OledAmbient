@@ -14,6 +14,8 @@ public partial class SaverWindow : Window
     readonly Uri _address;
     readonly bool _windowed;
     readonly bool _parkCursor;
+    readonly Settings _targetSettings;
+    readonly Stopwatch _monitorCheck = Stopwatch.StartNew();
     readonly DispatcherTimer _mouseTimer = new() { Interval = TimeSpan.FromMilliseconds(100) };
     readonly Stopwatch _grace = Stopwatch.StartNew();
     PointNative? _anchor;
@@ -22,12 +24,13 @@ public partial class SaverWindow : Window
     [StructLayout(LayoutKind.Sequential)] struct PointNative { public int X, Y; }
     [DllImport("user32.dll")] static extern bool GetCursorPos(out PointNative point);
 
-    public SaverWindow(string address, bool windowed, int monitorNumber, bool parkCursor = true)
+    public SaverWindow(string address, bool windowed, Settings settings, bool parkCursor = true)
     {
         InitializeComponent();
         _address = new Uri(address);
         _windowed = windowed;
         _parkCursor = parkCursor;
+        _targetSettings = settings;
         if (windowed) { Width = 1100; Height = 700; }
         else
         {
@@ -35,8 +38,13 @@ public partial class SaverWindow : Window
             WindowStartupLocation = WindowStartupLocation.Manual;
             WindowState = WindowState.Normal;
             Topmost = true; ShowInTaskbar = false; ShowActivated = false;
-            SourceInitialized += (_, _) => MonitorPlacement.Place(new WindowInteropHelper(this).Handle, monitorNumber);
-            Loaded += (_, _) => MonitorPlacement.Place(new WindowInteropHelper(this).Handle, monitorNumber);
+            void Position()
+            {
+                try { MonitorPlacement.Place(new WindowInteropHelper(this).Handle, settings); }
+                catch (TargetMonitorUnavailableException) { Dispatcher.BeginInvoke(Close); }
+            }
+            SourceInitialized += (_, _) => Position();
+            Loaded += (_, _) => Position();
         }
         Browser.DefaultBackgroundColor = System.Drawing.Color.Black;
         PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape || !_windowed && Armed) Close(); };
@@ -44,6 +52,12 @@ public partial class SaverWindow : Window
         _mouseTimer.Tick += (_, _) =>
         {
             if (_closeSignal.Requested) { Close(); return; }
+            if (_monitorCheck.ElapsedMilliseconds >= 2000)
+            {
+                _monitorCheck.Restart();
+                try { MonitorPlacement.Select(_targetSettings); }
+                catch (TargetMonitorUnavailableException) { Close(); return; }
+            }
             if (!GetCursorPos(out var p)) return;
             if (!Armed || _anchor is null) { _anchor = p; return; }
             var a = _anchor.Value;

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Threading;
+using OledAmbient.Core;
 
 namespace OledAmbient.Screensaver;
 
@@ -16,6 +17,7 @@ internal sealed class IdleWatcher : IDisposable
     uint? _yieldedForInput, _nativeRequestedForInput;
     DisplayPowerMonitor? _power;
     long _startedAt;
+    long _monitorProbeAt;
     bool _ownsMutex;
     static string StopEventName => $@"Local\OledAmbient.StopIdleWatcher.{Process.GetCurrentProcess().SessionId}";
 
@@ -93,6 +95,10 @@ internal sealed class IdleWatcher : IDisposable
                 return;
             }
             if (!IdleTiming.ShouldLaunch(unchecked((uint)Environment.TickCount), input.Tick, _timeout, _launchedForInput)) return;
+            if (_monitorProbeAt != 0 && Stopwatch.GetElapsedTime(_monitorProbeAt).TotalSeconds < 2) return;
+            _monitorProbeAt = Stopwatch.GetTimestamp();
+            try { MonitorPlacement.Select(Settings.Load()); }
+            catch (TargetMonitorUnavailableException) { return; }
             CursorParking.MoveToPrimaryCenter();
             GetLastInputInfo(ref input);
             _launchedForInput = input.Tick;

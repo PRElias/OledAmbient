@@ -7,6 +7,9 @@ public sealed record Settings
 {
     public string VideoPath { get; init; } = "";
     public int MonitorNumber { get; init; } = 1;
+    public string MonitorDeviceId { get; init; } = "";
+    public int MonitorWidth { get; init; }
+    public int MonitorHeight { get; init; }
     public double Brightness { get; init; } = 0.55;
     public double VideoOpacity { get; init; } = 0.4;
     public int Fps { get; init; } = 30;

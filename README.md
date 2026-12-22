@@ -53,6 +53,8 @@ dotnet run --project src/OledAmbient.Screensaver -- --config
 | Chave | Padrão | Efeito |
 |---|---:|---|
 | monitorNumber | 1 | Sufixo do dispositivo de vídeo interno (DISPLAY1 por padrão). Pode diferir da identificação nas configurações de tela do Windows. Se não estiver conectado, usa o monitor principal. Aplica-se à janela sem bordas que ocupa o monitor; `--windowed` mantém seu posicionamento padrão. |
+| monitorDeviceId | vazio | Identificador de interface do monitor, independente do número DISPLAY. Tem prioridade sobre `monitorNumber`; mantenha o valor real apenas nas configurações locais. |
+| monitorWidth / monitorHeight | 0 | Resolução usada como alternativa se a interface mudar. Só escolhe por resolução quando há exatamente uma tela correspondente. Com identidade ou resolução configurada, não volta automaticamente ao principal quando o alvo está indisponível. |
 | videoPath | vazio | Caminho absoluto de MP4 (H.264 recomendado) ou WebM local. Vazio usa o vídeo incluso; caminho inválido usa o exemplo e informa a falha. |
 | brightness | 0.55 | Opacidade de toda a composição sobre preto; 0,05 a 1, não altera brilho físico. |
 | videoOpacity | 0.4 | Intensidade do vídeo, 0 a 1. Use 0 para fundo preto. |
@@ -67,6 +69,8 @@ dotnet run --project src/OledAmbient.Screensaver -- --config
 | demo | false | Simulação, sem consultar hardware ou áudio. |
 
 Exemplo: `"videoPath": "D:\\Wallpapers\\meu-video.mp4"` (duas barras invertidas por separador em JSON). Também aceita variáveis de ambiente como %USERPROFILE%. O vídeo é sempre mudo: a visualização responde ao áudio **já reproduzido** pelo Windows. O arquivo `settings.example.json` é somente um modelo; ajuste o caminho.
+
+Para evitar que uma reinicialização ou troca de porta selecione outra tela, prefira `monitorDeviceId` e configure também `monitorWidth`/`monitorHeight` como alternativa. Consulte os identificadores e resoluções com `dotnet run --project tests/MonitorPlacement -c Release -- --list-json`. Se o monitor escolhido não estiver disponível, o observador aguarda sua conexão; ele não abre no notebook por engano. A identificação exata prevalece mesmo se a resolução mudar; a alternativa por resolução exige uma correspondência única.
 
 ## 4. Publicar e iniciar pela área de trabalho
 

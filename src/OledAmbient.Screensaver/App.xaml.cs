@@ -41,8 +41,14 @@ public partial class App : Application
                 Shutdown(); return;
             }
             if (e.Args.Contains("--demo",StringComparer.OrdinalIgnoreCase)) settings = settings with { Demo = true };
+            var windowed = e.Args.Contains("--windowed", StringComparer.OrdinalIgnoreCase);
+            if (!windowed)
+            {
+                try { MonitorPlacement.Select(settings); }
+                catch (TargetMonitorUnavailableException) { WriteEvent("OLED indisponível; janela não aberta em outra tela."); Shutdown(); return; }
+            }
             server = await AmbientHost.StartAsync(settings);
-            var window = new SaverWindow(AmbientHost.Address(server), e.Args.Contains("--windowed",StringComparer.OrdinalIgnoreCase), settings.MonitorNumber,
+            var window = new SaverWindow(AmbientHost.Address(server), windowed, settings,
                 !e.Args.Contains("--cursor-positioned", StringComparer.OrdinalIgnoreCase));
             MainWindow = window;
             window.Closed += async (_, _) =>

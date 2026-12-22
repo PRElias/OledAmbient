@@ -3,6 +3,7 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../../src/OledAmbient.Core/OledAmbient.Core.csproj" />
     <Compile Include="../../src/OledAmbient.Screensaver/MonitorPlacement.cs" Link="MonitorPlacement.cs" />
     <Compile Include="../../src/OledAmbient.Screensaver/CursorParking.cs" Link="CursorParking.cs" />
   </ItemGroup>
