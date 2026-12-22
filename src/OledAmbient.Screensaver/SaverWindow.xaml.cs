@@ -82,6 +82,7 @@ public partial class SaverWindow : Window
             await Browser.EnsureCoreWebView2Async(environment);
             if (!IsLoaded) return;
             var web = Browser.CoreWebView2;
+            web.IsMuted = true;
             web.Settings.AreDefaultContextMenusEnabled = false;
             web.Settings.AreDevToolsEnabled = false;
             web.Settings.AreBrowserAcceleratorKeysEnabled = false;

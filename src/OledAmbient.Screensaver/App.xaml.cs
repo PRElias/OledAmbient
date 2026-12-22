@@ -41,7 +41,6 @@ public partial class App : Application
                 Shutdown(); return;
             }
             if (e.Args.Contains("--demo",StringComparer.OrdinalIgnoreCase)) settings = settings with { Demo = true };
-            settings = settings with { UseSharedHardware = e.Args.Contains("--shared-hardware", StringComparer.OrdinalIgnoreCase) || IdleWatcher.IsRunning };
             var windowed = e.Args.Contains("--windowed", StringComparer.OrdinalIgnoreCase);
             if (!windowed)
             {

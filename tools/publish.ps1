@@ -13,4 +13,13 @@ foreach ($required in @("OledAmbient.Screensaver.exe","wwwroot\index.html","wwwr
     if (-not (Test-Path (Join-Path $out $required))) { throw "Arquivo de publicação ausente: $required" }
 }
 Copy-Item (Join-Path $out "OledAmbient.Screensaver.exe") (Join-Path $out "OledAmbient.scr") -Force
+# Remove only known generated files from the discontinued sensor/audio packages.
+$obsolete = @('LibreHardwareMonitorLib.dll','BlackSharp.Core.dll','DiskInfoToolkit.dll','HidSharp.dll',
+    'libMonoPosixHelper.dll','MonoPosixHelper.dll','Mono.Posix.NETStandard.dll','RAMSPDToolkit-NDD.dll',
+    'System.IO.Ports.dll','System.Management.dll','NAudio.dll','NAudio.Asio.dll','NAudio.Core.dll',
+    'NAudio.Midi.dll','NAudio.Wasapi.dll','NAudio.WinForms.dll','NAudio.WinMM.dll','wwwroot\signalr-lite.js')
+foreach ($file in $obsolete) {
+    $target = Join-Path $out $file
+    if (Test-Path -LiteralPath $target -PathType Leaf) { Remove-Item -LiteralPath $target -Force }
+}
 Write-Host "Publicado em $out. Mantenha os arquivos juntos."

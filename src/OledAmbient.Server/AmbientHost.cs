@@ -1,13 +1,9 @@
 using System.Net;
-using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
-using Microsoft.AspNetCore.SignalR;
 using OledAmbient.Core;
 
 namespace OledAmbient.Server;
-
-public sealed class TelemetryHub : Hub { }
 
 public static class AmbientHost
 {
@@ -22,8 +18,6 @@ public static class AmbientHost
         });
         builder.WebHost.ConfigureKestrel(o => o.Listen(IPAddress.Loopback, 0));
         builder.Services.AddSingleton(settings);
-        builder.Services.AddSignalR();
-        builder.Services.AddHostedService<TelemetryWorker>();
         builder.Services.AddSingleton(newsStore ?? new NewsStore(Settings.Folder));
         builder.Services.AddHttpClient("news", client =>
         {
@@ -54,7 +48,7 @@ public static class AmbientHost
             context.Response.Headers["X-Content-Type-Options"] = "nosniff";
             context.Response.Headers["Referrer-Policy"] = "no-referrer";
             context.Response.Headers["Content-Security-Policy"] =
-                "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; media-src 'self'; connect-src 'self' ws://127.0.0.1:*; object-src 'none'; frame-ancestors 'none'; base-uri 'none'";
+                "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; media-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'";
             await next();
         });
         app.UseDefaultFiles();
@@ -73,9 +67,9 @@ public static class AmbientHost
         {
             ctx.Response.Headers.CacheControl = "no-store";
             return Results.Ok(new {
-                settings.Brightness, settings.VideoOpacity, settings.Fps, settings.ShiftSeconds,
-                settings.ShiftPixels, settings.BlackoutMinutes, settings.ShowClock, settings.ShowHardware,
-                settings.ShowAudio, settings.ShowNews, settings.NewsSeconds, settings.Demo, videoStatus
+                settings.Brightness, settings.VideoOpacity, settings.ShiftSeconds,
+                settings.ShiftPixels, settings.BlackoutMinutes, settings.ShowClock,
+                settings.ShowNews, settings.NewsSeconds, settings.Demo, videoStatus
             });
         });
         app.MapGet("/api/news", (HttpContext ctx, NewsService news) =>
@@ -92,7 +86,6 @@ public static class AmbientHost
             return Results.File(video, Path.GetExtension(video).Equals(".webm", StringComparison.OrdinalIgnoreCase)
                 ? "video/webm" : "video/mp4", enableRangeProcessing: true);
         });
-        app.MapHub<TelemetryHub>("/hub", options => options.Transports = HttpTransportType.WebSockets);
         try { await app.StartAsync(); return app; }
         catch { await app.DisposeAsync(); throw; }
     }

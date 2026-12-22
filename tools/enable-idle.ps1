@@ -66,6 +66,13 @@ if ($DisableBlackout) {
     }
 }
 $command = '"' + $executable + '" --idle=' + $IdleSeconds
+# Retire old sensor/audio options while preserving monitor and news preferences.
+$settingsPath = Join-Path $env:LOCALAPPDATA 'OledAmbient\settings.json'
+if (Test-Path -LiteralPath $settingsPath) {
+    $settings = Get-Content -LiteralPath $settingsPath -Raw -Encoding utf8 | ConvertFrom-Json
+    foreach ($obsolete in @('showHardware','showAudio','useSharedHardware','fps')) { $settings.PSObject.Properties.Remove($obsolete) }
+    $settings | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $settingsPath -Encoding utf8
+}
 New-Item -Path $runKey -Force | Out-Null
 New-ItemProperty -LiteralPath $runKey -Name 'OledAmbient' -Value $command -PropertyType String -Force | Out-Null
 $watcher = Start-Process -FilePath $executable -ArgumentList "--idle=$IdleSeconds" -WindowStyle Hidden -PassThru

@@ -12,19 +12,14 @@ public sealed record Settings
     public int MonitorHeight { get; init; }
     public double Brightness { get; init; } = 0.55;
     public double VideoOpacity { get; init; } = 0.4;
-    public int Fps { get; init; } = 30;
     public int ShiftSeconds { get; init; } = 60;
     public int ShiftPixels { get; init; } = 80;
     public int BlackoutMinutes { get; init; } = 0;
     public bool ShowClock { get; init; } = true;
-    public bool ShowHardware { get; init; } = true;
-    public bool ShowAudio { get; init; } = true;
     public bool ShowNews { get; init; } = true;
     public int NewsSeconds { get; init; } = 15;
     public int NewsRefreshMinutes { get; init; } = 15;
     public bool Demo { get; init; } = false;
-    [System.Text.Json.Serialization.JsonIgnore]
-    public bool UseSharedHardware { get; init; }
 
     public static string Folder => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OledAmbient");
@@ -57,7 +52,6 @@ public sealed record Settings
         return s with {
             Brightness = Math.Clamp(s.Brightness, 0.05, 1),
             VideoOpacity = Math.Clamp(s.VideoOpacity, 0, 1),
-            Fps = Math.Clamp(s.Fps, 10, 60),
             ShiftSeconds = Math.Clamp(s.ShiftSeconds, 10, 3600),
             ShiftPixels = Math.Clamp(s.ShiftPixels, 0, 200),
             BlackoutMinutes = Math.Clamp(s.BlackoutMinutes, 0, 120),

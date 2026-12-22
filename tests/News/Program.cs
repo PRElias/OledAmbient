@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Xml;
@@ -121,7 +121,7 @@ try
     var apiStore = new NewsStore(Path.Combine(folder, "api"));
     apiStore.SaveSnapshot(new(DateTimeOffset.UtcNow, [article]));
     Environment.SetEnvironmentVariable("Logging__LogLevel__Default", "Warning");
-    await using (var app = await AmbientHost.StartAsync(new Settings { ShowHardware = false, ShowAudio = false }, apiStore))
+    await using (var app = await AmbientHost.StartAsync(new Settings(), apiStore))
     {
         try
         {
@@ -151,7 +151,7 @@ try
     var failedStore = new NewsStore(Path.Combine(folder, "failed-storage"));
     failedStore.SaveSnapshot(new(DateTimeOffset.UtcNow, [article]));
     Directory.CreateDirectory(failedStore.HistoryPath); // Destination is a directory, not a writable JSON file.
-    await using (var app = await AmbientHost.StartAsync(new Settings { ShowHardware = false, ShowAudio = false }, failedStore))
+    await using (var app = await AmbientHost.StartAsync(new Settings(), failedStore))
     {
         try
         {
@@ -172,7 +172,7 @@ try
     Directory.CreateDirectory(brokenStore.Folder);
     File.WriteAllText(new NewsSourceConfig(brokenStore.Folder).FilePath, "{broken sources");
     File.WriteAllText(Path.Combine(brokenStore.Folder, "news-feed-cache.json"), "{broken cache");
-    await using (var app = await AmbientHost.StartAsync(new Settings { ShowHardware = false, ShowAudio = false }, brokenStore))
+    await using (var app = await AmbientHost.StartAsync(new Settings(), brokenStore))
     {
         try
         {

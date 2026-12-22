@@ -7,7 +7,7 @@ const http = require('node:http');
 const assert = require('node:assert/strict');
 const root = path.resolve(__dirname,'../src/OledAmbient.Web');
 const config={brightness:.55, videoOpacity:.4, fps:30, shiftSeconds:60, shiftPixels:80, blackoutMinutes:1,
-    showClock:true, showHardware:true, showAudio:true, showNews:true, newsSeconds:5, demo:true, videoStatus:'sample'};
+    showClock:true, showNews:true, newsSeconds:5, demo:true, videoStatus:'sample'};
 const news=Array.from({length:3},(_,i)=>({title:'Manchete de teste '+(i+1),url:'https://example.invalid/'+i,
   source:'Fonte de teste',author:'Autora de teste',publishedAt:'2026-12-21T12:00:00Z'}));
 const shown=[];
@@ -32,26 +32,17 @@ const server=http.createServer((req,res)=>{
     const page=await browser.newPage({viewport:{width:1600,height:900}});
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     await page.clock.install();
-    await page.routeWebSocket('**/hub',ws=>{
-      ws.onMessage(msg=>{
-        if(msg.includes('"protocol"')) {
-          ws.send('{}\x1e');
-          ws.send(JSON.stringify({type:1,target:'telemetry',arguments:[{
-            hardware:{cpuLoad:33,cpuTemp:48,gpuLoad:56,gpuTemp:62,ramLoad:41,cpuName:'CPU demo',gpuName:'GPU demo',status:'demo'},
-            audio:{status:'demo',level:.3,bands:Array.from({length:64},(_,i)=>.25+.22*Math.sin(i*.4))}
-          }]})+'\x1e');
-        }
-      });
-    });
+    const telemetryRequests=[];
+    page.on('request',request=>{if(request.url().includes('/hub')) telemetryRequests.push(request.url());});
     await page.goto('http://127.0.0.1:'+server.address().port);
-    await page.waitForFunction(()=>document.querySelector('#cpu-load').textContent==='33%');
+    await page.waitForFunction(()=>document.querySelector('#boot').hidden);
     await page.clock.runFor(1500);
-    assert.equal(await page.locator('#gpu-temp').textContent(),'62 °C');
     assert.match(await page.locator('#notice').textContent(),/DEMONSTRAÇÃO/);
     assert.equal(await page.locator('#scene').evaluate(el=>el.hidden),false);
     assert.equal(await page.locator('#background').evaluate(el=>el.loop&&el.muted),true);
-    const pixels=await page.locator('#visualizer').evaluate(el=>el.getContext('2d').getImageData(0,0,el.width,el.height).data.some(x=>x>0));
-    assert.equal(pixels,true);
+    assert.equal(await page.locator('#hardware,#audio,#visualizer').count(),0);
+    assert.deepEqual(telemetryRequests,[]);
+    assert.notEqual(await page.locator('#clock').textContent(),'--:--');
     await page.waitForFunction(()=>document.querySelector('#news-title').textContent.includes('Manchete de teste 1'));
     await page.waitForTimeout(100);
     assert.equal(await page.locator('#news a,#news img').count(),0);
@@ -105,7 +96,7 @@ const server=http.createServer((req,res)=>{
     await continuous.close();
     console.log('Blackout desativado: exibição permaneceu ativa após 16 minutos simulados.');
     console.log('Falhas de RSS, JSON, itens, gravação e módulo JS não interromperam relógio, vídeo ou blackout.');
-    console.log('Frontend: telemetry, spectrum, news rotation, recording only displayed titles, blackout OK (mock backend).');
+    console.log('Frontend: relógio, vídeo, notícias e blackout OK; sem sensores, gráfico de áudio ou telemetria.');
   } catch(e){console.error(e);process.exitCode=1;}
   finally{await browser?.close();server.close();}
 })();

@@ -16,20 +16,11 @@ internal sealed class IdleWatcher : IDisposable
     uint? _launchedForInput;
     uint? _yieldedForInput, _nativeRequestedForInput;
     DisplayPowerMonitor? _power;
-    SharedHardwareServer? _hardware;
     long _startedAt;
     long _monitorProbeAt;
     bool _ownsMutex;
     static string StopEventName => $@"Local\OledAmbient.StopIdleWatcher.{Process.GetCurrentProcess().SessionId}";
     static string MutexName => $@"Local\OledAmbient.IdleWatcher.{Process.GetCurrentProcess().SessionId}";
-    internal static bool IsRunning
-    {
-        get
-        {
-            try { using var mutex = Mutex.OpenExisting(MutexName); return true; }
-            catch (WaitHandleCannotBeOpenedException) { return false; }
-        }
-    }
 
     [StructLayout(LayoutKind.Sequential)]
     struct LastInput { public uint Size, Tick; }
@@ -44,18 +35,11 @@ internal sealed class IdleWatcher : IDisposable
         if (!_ownsMutex) return;
         try { _power = new DisplayPowerMonitor(); }
         catch (Exception ex) { App.WriteLog(ex); }
-        try { EnsureHardware(Settings.Load()); }
-        catch (Exception ex) { App.WriteLog(ex); }
         _timer.Tick += Tick;
         _timer.Start();
     }
 
     internal bool Started => _ownsMutex;
-    void EnsureHardware(Settings settings)
-    {
-        if (_hardware is null && settings.ShowHardware && !settings.Demo)
-            _hardware = new SharedHardwareServer(report: App.WriteLog);
-    }
 
     internal static void RequestStop()
     {
@@ -118,7 +102,6 @@ internal sealed class IdleWatcher : IDisposable
             {
                 var settings = Settings.Load();
                 MonitorPlacement.Select(settings);
-                EnsureHardware(settings);
             }
             catch (TargetMonitorUnavailableException) { return; }
             CursorParking.MoveToPrimaryCenter();
@@ -126,7 +109,7 @@ internal sealed class IdleWatcher : IDisposable
             _launchedForInput = input.Tick;
             _startedAt = Stopwatch.GetTimestamp();
             App.WriteEvent("OledAmbient aberto por inatividade.");
-            _child = Process.Start(new ProcessStartInfo(Environment.ProcessPath!, "/s --cursor-positioned --shared-hardware")
+            _child = Process.Start(new ProcessStartInfo(Environment.ProcessPath!, "/s --cursor-positioned")
             {
                 UseShellExecute = false,
                 WorkingDirectory = AppContext.BaseDirectory
@@ -147,6 +130,5 @@ internal sealed class IdleWatcher : IDisposable
         _mutex.Dispose();
         _stop.Dispose();
         _power?.Dispose();
-        _hardware?.Dispose();
     }
 }
