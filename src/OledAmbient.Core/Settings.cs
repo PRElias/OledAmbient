@@ -12,7 +12,7 @@ public sealed record Settings
     public int Fps { get; init; } = 30;
     public int ShiftSeconds { get; init; } = 60;
     public int ShiftPixels { get; init; } = 80;
-    public int BlackoutMinutes { get; init; } = 15;
+    public int BlackoutMinutes { get; init; } = 0;
     public bool ShowClock { get; init; } = true;
     public bool ShowHardware { get; init; } = true;
     public bool ShowAudio { get; init; } = true;
@@ -55,7 +55,7 @@ public sealed record Settings
             Fps = Math.Clamp(s.Fps, 10, 60),
             ShiftSeconds = Math.Clamp(s.ShiftSeconds, 10, 3600),
             ShiftPixels = Math.Clamp(s.ShiftPixels, 0, 200),
-            BlackoutMinutes = Math.Clamp(s.BlackoutMinutes, 1, 120),
+            BlackoutMinutes = Math.Clamp(s.BlackoutMinutes, 0, 120),
             NewsSeconds = Math.Clamp(s.NewsSeconds, 5, 120),
             NewsRefreshMinutes = Math.Clamp(s.NewsRefreshMinutes, 5, 120)
         };

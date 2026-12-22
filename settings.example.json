@@ -6,7 +6,7 @@
   "fps": 30,
   "shiftSeconds": 60,
   "shiftPixels": 80,
-  "blackoutMinutes": 15,
+  "blackoutMinutes": 0,
   "showClock": true,
   "showHardware": true,
   "showAudio": true,

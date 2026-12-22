@@ -59,7 +59,7 @@ dotnet run --project src/OledAmbient.Screensaver -- --config
 | fps | 30 | Limita desenho do canvas, 10 a 60. O vídeo tem FPS próprio. |
 | shiftSeconds | 60 | Intervalo do deslocamento dos widgets; 10 a 3600. |
 | shiftPixels | 80 | Raio máximo configurado; 0 a 200, limitado ao espaço da tela. |
-| blackoutMinutes | 15 | Depois desse tempo a tela fica preta, vídeo e animações param; 1 a 120. |
+| blackoutMinutes | 0 | Blackout interno opcional: 0 desativa (padrão); 1 a 120 minutos deixam a composição preta e pausam vídeo/animações. Prefira o protetor e o desligamento de tela do Windows. |
 | showClock / showHardware / showAudio | true | Ativa cada conjunto de elementos; desativar hardware/áudio evita sua captura. |
 | showNews | true | Exibe manchetes sem imagens, sem interação, e mantém histórico dos links apresentados. Desativar evita as consultas aos feeds. |
 | newsSeconds | 15 | Intervalo de alternância de manchetes; 5 a 120 segundos. |
@@ -100,7 +100,17 @@ Depois de publicar, execute na raiz do projeto:
 
 Esse é o modo recomendado para manter as outras telas normais. Um processo leve, sem janela e sem captura de sensores/áudio, observa a inatividade de mouse e teclado. Após 30 segundos, abre o OledAmbient na tela configurada, no desktop normal; qualquer atividade fecha a janela. A próxima ativação aguarda outro período sem uso. A exibição usa uma janela sem bordas do tamanho do OLED, sem modo exclusivo, acima das janelas normais enquanto está aberta, sem ativar a janela ou focar o WebView. Ao abrir, move o cursor uma única vez para o centro do monitor principal; o cursor continua visível e livre. A tolerância inicial de 1,4 segundo evita que o reposicionamento encerre a exibição. O modo `--windowed` mantém o posicionamento do cursor. A interoperabilidade com Mouse Without Borders deve ser conferida na sessão real. As configurações de vídeo e widgets continuam em `%LOCALAPPDATA%\OledAmbient\settings.json`.
 
-O script desativa o protetor de tela nativo, que escurece as demais telas, e registra o observador em `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` para iniciar no próximo logon do usuário. Ele também inicia o observador imediatamente. Mantenha a pasta publicada no mesmo local. Esse modo não bloqueia a sessão; o bloqueio e o desligamento de tela do Windows continuam sendo configurações separadas. `-Disable` para o observador e remove sua entrada de inicialização, mas não reativa o protetor de tela anterior.
+O script registra o observador em `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` para iniciar no próximo logon do usuário e também o inicia imediatamente. Ele preserva as preferências de proteção de tela e energia do Windows. Se uma versão anterior tiver selecionado o `.scr` do OledAmbient, o script tenta restaurar o protetor anterior usando `artifacts\screensaver-settings.backup.json`. Mantenha a pasta publicada no mesmo local. `-Disable` para o observador e remove sua entrada de inicialização, sem alterar essas preferências.
+
+O funcionamento é em duas etapas: o OledAmbient abre após seu intervalo curto de inatividade; quando chega a vez do protetor configurado no Windows, fecha sua janela e deixa o protetor nativo assumir os monitores. O observador não abre outra janela enquanto o protetor, o bloqueio de sessão ou o desligamento/escurecimento de tela do Windows estiverem ativos. Ele lê as preferências atuais do Windows, sem fixar outro tempo nem substituir o protetor escolhido. Se a proteção de tela estiver desativada no Windows, não solicita sua ativação.
+
+Para remover o blackout de 15 minutos de configurações antigas sem modificar as demais preferências do app:
+
+```powershell
+.\tools\enable-idle.ps1 -DisableBlackout
+```
+
+Com `blackoutMinutes: 0`, a composição não fica preta por um temporizador interno. O desligamento físico e o bloqueio continuam sob controle do Windows. Transições de abertura e devolução do controle são registradas em `%LOCALAPPDATA%\OledAmbient\lifecycle.log`, para diagnóstico.
 
 ```powershell
 # Outro intervalo:

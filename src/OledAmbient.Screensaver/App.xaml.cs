@@ -77,4 +77,13 @@ public partial class App : Application
             File.AppendAllText(Path.Combine(Settings.Folder,"errors.log"), $"{DateTimeOffset.Now:O} {ex}\n");
         } catch { }
     }
+    internal static void WriteEvent(string message)
+    {
+        try
+        {
+            Directory.CreateDirectory(Settings.Folder);
+            File.AppendAllText(Path.Combine(Settings.Folder, "lifecycle.log"), $"{DateTimeOffset.Now:O} {message}\n");
+        }
+        catch { }
+    }
 }

@@ -94,6 +94,16 @@ const server=http.createServer((req,res)=>{
       assert.equal(await isolated.locator('#scene').evaluate(el=>el.hidden),true,failure.name+' mantém o blackout');
       await isolated.close();
     }
+    const continuous=await browser.newPage({viewport:{width:1600,height:900}});
+    await continuous.clock.install();
+    await continuous.route('**/api/config',route=>route.fulfill({json:{...config,blackoutMinutes:0,showNews:false}}));
+    await continuous.goto('http://127.0.0.1:'+server.address().port);
+    await continuous.waitForFunction(()=>document.querySelector('#boot').hidden);
+    await continuous.clock.fastForward(16*60000);
+    assert.equal(await continuous.locator('#scene').evaluate(el=>el.hidden),false,'Sem blackout: tela continua após 16 minutos');
+    assert.notEqual(await continuous.locator('#clock').textContent(),'--:--');
+    await continuous.close();
+    console.log('Blackout desativado: exibição permaneceu ativa após 16 minutos simulados.');
     console.log('Falhas de RSS, JSON, itens, gravação e módulo JS não interromperam relógio, vídeo ou blackout.');
     console.log('Frontend: telemetry, spectrum, news rotation, recording only displayed titles, blackout OK (mock backend).');
   } catch(e){console.error(e);process.exitCode=1;}

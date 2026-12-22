@@ -100,7 +100,7 @@ async function init() {
     staleTimer=setInterval(()=>{if(lastFrame && performance.now()-lastFrame>3000) disconnected();},1000);
     if(config.showAudio) animation=requestAnimationFrame(draw);
     $('boot').hidden=true; scene.style.opacity=config.brightness;
-    blackTimer=setTimeout(blackout,config.blackoutMinutes*60000);
+    if(config.blackoutMinutes>0) blackTimer=setTimeout(blackout,config.blackoutMinutes*60000);
     try { if(config.showNews) window.AmbientNews?.start(config); } catch(e) { console.warn(e); }
   } catch (e) { $('boot').textContent='OledAmbient: configuração indisponível. Reabra o aplicativo.'; console.error(e); }
 }

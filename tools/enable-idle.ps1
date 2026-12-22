@@ -2,7 +2,8 @@
 param(
     [ValidateRange(1, 86400)][int]$IdleSeconds = 30,
     [ValidateSet('win-x64', 'win-arm64')][string]$Runtime = 'win-x64',
-    [switch]$Disable
+    [switch]$Disable,
+    [switch]$DisableBlackout
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -37,13 +38,32 @@ public static class OledAmbientIdleSettings {
     public static extern bool Get(uint action, uint unused, out int value, uint flags);
 }
 '@
-# Windows screen saver mode darkens the other displays; use the normal desktop.
-if (-not [OledAmbientIdleSettings]::Set(0x0011, 0, [IntPtr]::Zero, 3)) {
-    throw [System.ComponentModel.Win32Exception]::new([Runtime.InteropServices.Marshal]::GetLastWin32Error())
+# Preserve the Windows screen saver. Restore preferences replaced by older versions.
+$desktopKey = 'HKCU:\Control Panel\Desktop'
+$desktop = Get-ItemProperty -LiteralPath $desktopKey
+$currentSaver = [Environment]::ExpandEnvironmentVariables([string]$desktop.'SCRNSAVE.EXE').Trim('"')
+$backupPath = Join-Path $root 'artifacts\screensaver-settings.backup.json'
+if ([IO.Path]::GetFileName($currentSaver) -eq 'OledAmbient.scr' -and (Test-Path -LiteralPath $backupPath)) {
+    $previous = Get-Content -LiteralPath $backupPath -Raw -Encoding utf8 | ConvertFrom-Json
+    $nativeSaver = [Environment]::ExpandEnvironmentVariables([string]$previous.Executable)
+    if ($nativeSaver -and (Test-Path -LiteralPath $nativeSaver) -and [IO.Path]::GetFileName($nativeSaver) -ne 'OledAmbient.scr') {
+        New-ItemProperty -LiteralPath $desktopKey -Name 'SCRNSAVE.EXE' -Value $nativeSaver -PropertyType String -Force | Out-Null
+        foreach ($setting in @(@(0x000F, [int]$previous.TimeoutSeconds), @(0x0011, [int]$previous.Active))) {
+            if (-not [OledAmbientIdleSettings]::Set($setting[0], $setting[1], [IntPtr]::Zero, 3)) {
+                throw [System.ComponentModel.Win32Exception]::new([Runtime.InteropServices.Marshal]::GetLastWin32Error())
+            }
+        }
+        Write-Host "Protetor anterior restaurado: $nativeSaver, $($previous.TimeoutSeconds) segundos."
+    }
 }
-$active = 1
-if (-not [OledAmbientIdleSettings]::Get(0x0010, 0, [ref]$active, 0) -or $active -ne 0) {
-    throw 'O Windows não confirmou a desativação do protetor de tela nativo.'
+if ($DisableBlackout) {
+    $settingsPath = Join-Path $env:LOCALAPPDATA 'OledAmbient\settings.json'
+    if (Test-Path -LiteralPath $settingsPath) {
+        $settings = Get-Content -LiteralPath $settingsPath -Raw -Encoding utf8 | ConvertFrom-Json
+        $settings | Add-Member -NotePropertyName blackoutMinutes -NotePropertyValue 0 -Force
+        $settings | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $settingsPath -Encoding utf8
+        Write-Host 'Blackout interno desativado.'
+    }
 }
 $command = '"' + $executable + '" --idle=' + $IdleSeconds
 New-Item -Path $runKey -Force | Out-Null
@@ -51,4 +71,4 @@ New-ItemProperty -LiteralPath $runKey -Name 'OledAmbient' -Value $command -Prope
 $watcher = Start-Process -FilePath $executable -ArgumentList "--idle=$IdleSeconds" -WindowStyle Hidden -PassThru
 if ($watcher.WaitForExit(1500)) { throw "O monitor de inatividade encerrou antes do esperado (código $($watcher.ExitCode))." }
 Write-Host "Ativado após $IdleSeconds segundos, somente no monitor configurado. PID: $($watcher.Id)"
-Write-Host 'Inicialização no logon registrada; protetor de tela nativo desativado.'
+Write-Host 'Inicialização no logon registrada; preferências do protetor de tela e de energia do Windows preservadas.'
