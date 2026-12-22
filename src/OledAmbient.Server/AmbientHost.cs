@@ -18,7 +18,8 @@ public static class AmbientHost
         });
         builder.WebHost.ConfigureKestrel(o => o.Listen(IPAddress.Loopback, 0));
         builder.Services.AddSingleton(settings);
-        builder.Services.AddSingleton(newsStore ?? new NewsStore(Settings.Folder));
+        var storage = newsStore ?? new NewsStore(Settings.Folder);
+        builder.Services.AddSingleton(storage);
         builder.Services.AddHttpClient("news", client =>
         {
             client.Timeout = TimeSpan.FromSeconds(10);
@@ -53,23 +54,17 @@ public static class AmbientHost
         });
         app.UseDefaultFiles();
         app.UseStaticFiles();
-        var sample = Path.Combine(root, "media", "ambient.mp4");
-        string video = sample, videoStatus = "sample";
-        if (!string.IsNullOrWhiteSpace(settings.VideoPath))
-        {
-            var path = Environment.ExpandEnvironmentVariables(settings.VideoPath);
-            if (File.Exists(path) && Path.GetExtension(path).ToLowerInvariant() is ".mp4" or ".webm")
-            { video = Path.GetFullPath(path); videoStatus = "custom"; }
-            else videoStatus = "fallback";
-        }
-        if (!File.Exists(video)) videoStatus = "unavailable";
+        var playlist = new VideoPlaylist(Path.Combine(root, "media"), storage.Folder, settings.VideoPath,
+            ex => app.Logger.LogWarning(ex, "Não foi possível atualizar a sequência de vídeos; mantendo a tela."));
+        string VideoUrl(int index) => "/api/video?entry=" + index;
         app.MapGet("/api/config", (HttpContext ctx) =>
         {
             ctx.Response.Headers.CacheControl = "no-store";
             return Results.Ok(new {
                 settings.Brightness, settings.VideoOpacity, settings.ShiftSeconds,
                 settings.ShiftPixels, settings.BlackoutMinutes, settings.ShowClock,
-                settings.ShowNews, settings.NewsSeconds, settings.Demo, videoStatus
+                settings.ShowNews, settings.NewsSeconds, settings.Demo, videoStatus = playlist.Status,
+                videoCount = playlist.Files.Length, videoUrl = VideoUrl(playlist.InitialIndex)
             });
         });
         app.MapGet("/api/news", (HttpContext ctx, NewsService news) =>
@@ -79,8 +74,11 @@ public static class AmbientHost
         });
         app.MapPost("/api/news/shown", (ShownNewsRequest request, NewsService news) =>
             news.RecordShown(request.Url) ? Results.NoContent() : Results.NotFound());
-        app.MapGet("/api/video", (HttpContext ctx) =>
+        app.MapGet("/api/video", (HttpContext ctx, int? entry) =>
         {
+            var index = entry ?? playlist.InitialIndex;
+            if (index < 0 || index >= playlist.Files.Length) return Results.NotFound();
+            var video = playlist.Files[index];
             if (!File.Exists(video)) return Results.NotFound();
             ctx.Response.Headers.CacheControl = "no-store";
             return Results.File(video, Path.GetExtension(video).Equals(".webm", StringComparison.OrdinalIgnoreCase)

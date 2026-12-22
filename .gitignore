@@ -6,6 +6,10 @@ artifacts/
 *.suo
 *.lnk
 
+# Keep the original default video; ignore all other local media.
+/src/OledAmbient.Web/media/*
+!/src/OledAmbient.Web/media/ambient.mp4
+
 # Local settings, logs and browser profiles
 **/settings.json
 **/settings.local.json
@@ -16,6 +20,7 @@ artifacts/
 **/news-history.json*
 **/news-feed-cache.json*
 **/news-sources.json
+**/video-playlist-state.json*
 screenshots/
 test-results/
 playwright-report/

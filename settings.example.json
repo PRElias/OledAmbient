@@ -3,7 +3,7 @@
   "monitorDeviceId": "",
   "monitorWidth": 0,
   "monitorHeight": 0,
-  "videoPath": "C:\\Videos\\ambient.webm",
+  "videoPath": "",
   "brightness": 0.55,
   "videoOpacity": 0.4,
   "shiftSeconds": 60,

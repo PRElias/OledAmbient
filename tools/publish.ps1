@@ -9,9 +9,17 @@ $project = Join-Path $root "src\OledAmbient.Screensaver\OledAmbient.Screensaver.
 $sc = if ($SelfContained) { "true" } else { "false" }
 dotnet publish $project -c Release -r $Runtime --self-contained $sc -o $out
 if ($LASTEXITCODE -ne 0) { throw "Falha no dotnet publish." }
-foreach ($required in @("OledAmbient.Screensaver.exe","wwwroot\index.html","wwwroot\media\ambient.mp4")) {
+foreach ($required in @("OledAmbient.Screensaver.exe","wwwroot\index.html")) {
     if (-not (Test-Path (Join-Path $out $required))) { throw "Arquivo de publicação ausente: $required" }
 }
+$mediaSource = Join-Path $root 'src\OledAmbient.Web\media'
+$mediaOutput = Join-Path $out 'wwwroot\media'
+New-Item -ItemType Directory -Path $mediaOutput -Force | Out-Null
+$videos = @(Get-ChildItem -LiteralPath $mediaSource -File | Where-Object { $_.Extension.ToLowerInvariant() -in @('.mp4','.webm') } | Sort-Object Name)
+foreach ($video in $videos) {
+    if (-not (Test-Path -LiteralPath (Join-Path $mediaOutput $video.Name))) { throw "Vídeo não publicado: $($video.Name)" }
+}
+ConvertTo-Json -InputObject @($videos | ForEach-Object { $_.Name }) | Set-Content -LiteralPath (Join-Path $mediaOutput 'playlist.json') -Encoding utf8
 Copy-Item (Join-Path $out "OledAmbient.Screensaver.exe") (Join-Path $out "OledAmbient.scr") -Force
 # Remove only known generated files from the discontinued sensor/audio packages.
 $obsolete = @('LibreHardwareMonitorLib.dll','BlackSharp.Core.dll','DiskInfoToolkit.dll','HidSharp.dll',

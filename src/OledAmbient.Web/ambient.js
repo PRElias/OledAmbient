@@ -33,12 +33,12 @@ async function init() {
     $('clock-widget').hidden=!config.showClock;
     const notices=[];
     if(config.demo) notices.push('MODO DEMONSTRAÇÃO · NOTÍCIAS DESATIVADAS');
-    if(config.videoStatus==='fallback') notices.push('VÍDEO CONFIGURADO NÃO ENCONTRADO · USANDO EXEMPLO');
+    if(config.videoStatus==='fallback') notices.push('VÍDEO CONFIGURADO NÃO ENCONTRADO · USANDO PASTA LOCAL');
     if(config.videoStatus==='unavailable') notices.push('VÍDEO INDISPONÍVEL');
     $('notice').textContent=notices.join(' / ');
     video.style.opacity=config.videoOpacity;
     if(config.videoStatus!=='unavailable' && config.videoOpacity>0) {
-      video.src='/api/video';
+      video.src=config.videoUrl||'/api/video';
       video.addEventListener('error',()=>{
         video.hidden=true; $('notice').textContent=[...notices,'FALHA NA REPRODUÇÃO DO VÍDEO'].join(' / ');
       });

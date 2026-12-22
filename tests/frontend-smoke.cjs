@@ -7,7 +7,7 @@ const http = require('node:http');
 const assert = require('node:assert/strict');
 const root = path.resolve(__dirname,'../src/OledAmbient.Web');
 const config={brightness:.55, videoOpacity:.4, fps:30, shiftSeconds:60, shiftPixels:80, blackoutMinutes:1,
-    showClock:true, showNews:true, newsSeconds:5, demo:true, videoStatus:'sample'};
+    showClock:true, showNews:true, newsSeconds:5, demo:true, videoStatus:'playlist',videoUrl:'/api/video?entry=0'};
 const news=Array.from({length:3},(_,i)=>({title:'Manchete de teste '+(i+1),url:'https://example.invalid/'+i,
   source:'Fonte de teste',author:'Autora de teste',publishedAt:'2026-12-21T12:00:00Z'}));
 const shown=[];
@@ -34,12 +34,18 @@ const server=http.createServer((req,res)=>{
     await page.clock.install();
     const telemetryRequests=[];
     page.on('request',request=>{if(request.url().includes('/hub')) telemetryRequests.push(request.url());});
+    const nextVideoRequests=[];
+    page.on('request',request=>{if(request.url().includes('/api/video/next')) nextVideoRequests.push(request.url());});
     await page.goto('http://127.0.0.1:'+server.address().port);
     await page.waitForFunction(()=>document.querySelector('#boot').hidden);
     await page.clock.runFor(1500);
     assert.match(await page.locator('#notice').textContent(),/DEMONSTRAÇÃO/);
     assert.equal(await page.locator('#scene').evaluate(el=>el.hidden),false);
     assert.equal(await page.locator('#background').evaluate(el=>el.loop&&el.muted),true);
+    const chosenVideo=await page.locator('#background').getAttribute('src');
+    await page.locator('#background').evaluate(el=>el.dispatchEvent(new Event('ended')));
+    assert.equal(await page.locator('#background').getAttribute('src'),chosenVideo,'O mesmo vídeo deve continuar no fim da reprodução');
+    assert.deepEqual(nextVideoRequests,[]);
     assert.equal(await page.locator('#hardware,#audio,#visualizer').count(),0);
     assert.deepEqual(telemetryRequests,[]);
     assert.notEqual(await page.locator('#clock').textContent(),'--:--');

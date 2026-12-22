@@ -54,7 +54,7 @@ dotnet run --project src/OledAmbient.Screensaver -- --config
 | monitorNumber | 1 | Sufixo do dispositivo de vídeo interno (DISPLAY1 por padrão). Pode diferir da identificação nas configurações de tela do Windows. Se não estiver conectado, usa o monitor principal. Aplica-se à janela sem bordas que ocupa o monitor; `--windowed` mantém seu posicionamento padrão. |
 | monitorDeviceId | vazio | Identificador de interface do monitor, independente do número DISPLAY. Tem prioridade sobre `monitorNumber`; mantenha o valor real apenas nas configurações locais. |
 | monitorWidth / monitorHeight | 0 | Resolução usada como alternativa se a interface mudar. Só escolhe por resolução quando há exatamente uma tela correspondente. Com identidade ou resolução configurada, não volta automaticamente ao principal quando o alvo está indisponível. |
-| videoPath | vazio | Caminho absoluto de MP4 (H.264 recomendado) ou WebM local. Vazio usa o vídeo incluso; caminho inválido usa o exemplo e informa a falha. |
+| videoPath | vazio | Vazio usa a sequência da pasta `media` publicada. Pode apontar para outra pasta de vídeos ou para um único MP4/WebM fixo. Caminho inválido usa a pasta padrão e informa a falha. H.264 em MP4 é recomendado. |
 | brightness | 0.55 | Opacidade de toda a composição sobre preto; 0,05 a 1, não altera brilho físico. |
 | videoOpacity | 0.4 | Intensidade do vídeo, 0 a 1. Use 0 para fundo preto. |
 | shiftSeconds | 60 | Intervalo do deslocamento dos widgets; 10 a 3600. |
@@ -66,7 +66,19 @@ dotnet run --project src/OledAmbient.Screensaver -- --config
 | newsRefreshMinutes | 15 | Intervalo de atualização dos feeds; 5 a 120 minutos. O cache evita novas consultas a cada abertura. |
 | demo | false | Simulação, sem consultar hardware ou áudio. |
 
-Exemplo: `"videoPath": "D:\\Wallpapers\\meu-video.mp4"` (duas barras invertidas por separador em JSON). Também aceita variáveis de ambiente como %USERPROFILE%. O vídeo é sempre mudo: a visualização responde ao áudio **já reproduzido** pelo Windows. O arquivo `settings.example.json` é somente um modelo; ajuste o caminho.
+Exemplo de vídeo fixo: `"videoPath": "D:\\Wallpapers\\meu-video.mp4"` (duas barras invertidas por separador em JSON). Também aceita variáveis de ambiente como %USERPROFILE%. O vídeo é sempre mudo. O arquivo `settings.example.json` é somente um modelo; a configuração ativa fica em `%LOCALAPPDATA%\OledAmbient\settings.json`.
+
+### Pasta e sequência dos vídeos
+
+Os arquivos permanecem em **`src/OledAmbient.Web/media/`**. O atalho local **Vídeos do OledAmbient.lnk**, na raiz do projeto, abre essa pasta com dois cliques. Adicione arquivos `.mp4` ou `.webm` diretamente nela e publique novamente para atualizar a cópia em `artifacts\win-x64\wwwroot\media\`.
+
+O vídeo padrão original `ambient.mp4` permanece versionado. Os demais arquivos dessa pasta são ignorados pelo Git, para manter os vídeos adicionados localmente fora do GitHub. Eles continuam sendo copiados normalmente para a publicação local.
+
+Com `videoPath` vazio, **cada nova abertura da tela escolhe o próximo vídeo em ordem alfabética**, voltando ao primeiro após o último. Durante aquela execução, o vídeo escolhido se repete em loop: chegar ao fim não troca de arquivo. Consultas da interface e requisições parciais do player também não avançam a sequência.
+
+A posição fica salva em `%LOCALAPPDATA%\OledAmbient\video-playlist-state.json`, inclusive entre reinicializações do computador. Esse arquivo é local e está no `.gitignore`. Se a gravação falhar, a tela continua com um vídeo disponível. Uma pasta vazia deixa apenas relógio e notícias, sem encerrar o app. Um `videoPath` apontando para um arquivo mantém esse vídeo fixo; apontando para uma pasta, usa a sequência dela.
+
+A publicação gera `playlist.json` com os nomes atuais da pasta de origem. Assim, cópias antigas ou backups que ficaram na pasta publicada não entram na sequência. O aplicativo ignora arquivos não suportados e não altera os vídeos de origem.
 
 Para evitar que uma reinicialização ou troca de porta selecione outra tela, prefira `monitorDeviceId` e configure também `monitorWidth`/`monitorHeight` como alternativa. Consulte os identificadores e resoluções com `dotnet run --project tests/MonitorPlacement -c Release -- --list-json`. Se o monitor escolhido não estiver disponível, o observador aguarda sua conexão; ele não abre no notebook por engano. A identificação exata prevalece mesmo se a resolução mudar; a alternativa por resolução exige uma correspondência única.
 
@@ -188,6 +200,7 @@ O ícone fica em `src/OledAmbient.Screensaver/Assets/`. Para regenerar os arquiv
 
 - GET `/api/config`: configurações visuais e estado do vídeo, sem divulgar o caminho local.
 - GET `/api/video`: vídeo configurado, com HTTP Range.
+- A URL de vídeo entregue em `/api/config` inclui o índice fixo daquela execução; reproduzir novamente não muda a seleção.
 - GET `/api/news`: manchetes disponíveis, sem HTML, imagens ou corpo das matérias.
 - POST `/api/news/shown`: confirma a apresentação de uma notícia disponível e grava seu link no histórico local.
 
@@ -208,6 +221,7 @@ Preto absoluto no fundo/blackout, opacidade configurável, deslocamento periódi
 dotnet build -c Release
 dotnet run --project tests/IdleTiming -c Release
 dotnet run --project tests/News -c Release
+dotnet run --project tests/VideoPlaylist -c Release
 # Consulta os monitores conectados e o centro do monitor principal; requer Windows:
 dotnet run --project tests/MonitorPlacement -c Release
 node --check src/OledAmbient.Web/ambient.js
