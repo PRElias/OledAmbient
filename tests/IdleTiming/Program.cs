@@ -30,4 +30,9 @@ Check(IdleTiming.ShouldYield(30000, true, 2700, true, true, true), "Não sobrepo
 Check(IdleTiming.ShouldYield(30000, true, 2700, false, false, true), "Não abrir sobre bloqueio da sessão.");
 Check(IdleTiming.ShouldYield(30000, true, 2700, false, true, false), "Encerrar e não reabrir com tela desligada ou escurecida pelo Windows.");
 Check(IdleTiming.ShouldYield(30000, true, 20, false, true, true), "Protetor configurado antes de 30 segundos prevalece sobre o app.");
-Console.WriteLine("19 verificações de inatividade e prioridade do Windows passaram.");
+using (var close = new WindowCloseSignal())
+{
+    WindowCloseSignal.Request(System.Diagnostics.Process.GetCurrentProcess());
+    Check(close.Requested && !close.Requested, "Fechamento funciona sem depender de janela na barra de tarefas e consome o sinal.");
+}
+Console.WriteLine("20 verificações de inatividade e prioridade do Windows passaram.");

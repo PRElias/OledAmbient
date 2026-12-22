@@ -72,11 +72,11 @@ internal sealed class IdleWatcher : IDisposable
             {
                 if (!_child.HasExited)
                 {
-                    if (yield || _yieldedForInput == input.Tick) { _child.CloseMainWindow(); return; }
+                    if (yield || _yieldedForInput == input.Tick) { WindowCloseSignal.Request(_child); return; }
                     // Let cursor repositioning settle before watching new input.
                     var startupMs = (long)Stopwatch.GetElapsedTime(_startedAt).TotalMilliseconds;
                     if (startupMs < 1400) _launchedForInput = input.Tick;
-                    else if (IdleTiming.ShouldClose(input.Tick, _launchedForInput, startupMs)) _child.CloseMainWindow();
+                    else if (IdleTiming.ShouldClose(input.Tick, _launchedForInput, startupMs)) WindowCloseSignal.Request(_child);
                     return;
                 }
                 _child.Dispose();
@@ -112,7 +112,7 @@ internal sealed class IdleWatcher : IDisposable
         _timer.Stop();
         if (_child is not null)
         {
-            if (!_child.HasExited) _child.CloseMainWindow();
+            if (!_child.HasExited) WindowCloseSignal.Request(_child);
             _child.Dispose();
         }
         if (_ownsMutex) { _mutex.ReleaseMutex(); _ownsMutex = false; }

@@ -17,6 +17,7 @@ public partial class SaverWindow : Window
     readonly DispatcherTimer _mouseTimer = new() { Interval = TimeSpan.FromMilliseconds(100) };
     readonly Stopwatch _grace = Stopwatch.StartNew();
     PointNative? _anchor;
+    readonly WindowCloseSignal _closeSignal = new();
 
     [StructLayout(LayoutKind.Sequential)] struct PointNative { public int X, Y; }
     [DllImport("user32.dll")] static extern bool GetCursorPos(out PointNative point);
@@ -42,6 +43,7 @@ public partial class SaverWindow : Window
         PreviewMouseDown += (_, _) => { if (!_windowed && Armed) Close(); };
         _mouseTimer.Tick += (_, _) =>
         {
+            if (_closeSignal.Requested) { Close(); return; }
             if (!GetCursorPos(out var p)) return;
             if (!Armed || _anchor is null) { _anchor = p; return; }
             var a = _anchor.Value;
@@ -52,6 +54,7 @@ public partial class SaverWindow : Window
         {
             _mouseTimer.Stop();
             Browser.Dispose();
+            _closeSignal.Dispose();
         };
     }
     bool Armed => _grace.ElapsedMilliseconds > 1400;

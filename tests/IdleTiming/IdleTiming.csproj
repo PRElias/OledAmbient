@@ -3,5 +3,6 @@
   <ItemGroup>
     <Compile Include="../../src/OledAmbient.Screensaver/IdleTiming.cs" Link="IdleTiming.cs" />
     <Compile Include="../../src/OledAmbient.Screensaver/WindowsSession.cs" Link="WindowsSession.cs" />
+    <Compile Include="../../src/OledAmbient.Screensaver/WindowCloseSignal.cs" Link="WindowCloseSignal.cs" />
   </ItemGroup>
 </Project>
