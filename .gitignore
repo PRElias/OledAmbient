@@ -4,6 +4,7 @@
 artifacts/
 *.user
 *.suo
+*.lnk
 
 # Local settings, logs and browser profiles
 **/settings.json
