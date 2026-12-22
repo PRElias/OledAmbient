@@ -192,7 +192,9 @@ tests/                      # testes de inatividade, monitores e notícias
 
 O processo WPF inicia um servidor ASP.NET Core local para a interface, o vídeo e as notícias, e o encerra ao fechar. A interface usa HTTP local; não há serviço de telemetria, WebSocket de sensores ou análise de áudio.
 
-Edite `src/OledAmbient.Web/index.html` para mudar estrutura, `ambient.css` para cores e posições e `ambient.js` para a lógica da tela. Recompile para copiar ao diretório de saída, ou edite os arquivos em `wwwroot` de uma publicação e reinicie. O vídeo de exemplo é um loop procedural original de 12 segundos sem áudio. Para regenerá-lo (opcional): Python 3, numpy e ffmpeg; execute `python tools/generate_sample.py`. Não são necessários para compilar ou executar o app.
+Edite `src/OledAmbient.Web/index.html` para mudar estrutura, `ambient.css` para cores e posições e `ambient.js` para a lógica da tela. Recompile para copiar ao diretório de saída, ou edite os arquivos em `wwwroot` de uma publicação e reinicie. O vídeo padrão é uma animação procedural original de um buraco negro com disco de acreção dourado e efeito visual de lente gravitacional, inspirada em ficção científica. Não contém cenas extraídas de filmes. O MP4 tem 2560 × 1072 pixels, aproximadamente 24 segundos e nenhum áudio.
+
+Para regenerar o vídeo (opcional), instale Playwright com `npm install --no-save --package-lock=false playwright` e execute `node tools/generate-blackhole.cjs`. O script usa o shader original `tools/blackhole.frag` e o Edge local para renderizar e codificar o MP4 em `artifacts/blackhole.mp4`, sem serviço externo. `--preview` gera só uma prévia PNG. Para validar o resultado, use `node tools/check-video.cjs artifacts/blackhole.mp4`. Confira o resultado e copie-o para `src/OledAmbient.Web/media/ambient.mp4` antes de publicar. Essas ferramentas não são necessárias para executar o aplicativo.
 
 O ícone fica em `src/OledAmbient.Screensaver/Assets/`. Para regenerar os arquivos `.ico` e `.png` a partir do desenho, execute `tools/generate-icon.ps1` no Windows e publique novamente.
 
