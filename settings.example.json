@@ -6,7 +6,7 @@
   "videoPath": "",
   "brightness": 0.55,
   "videoOpacity": 0.4,
-  "shiftSeconds": 60,
+  "shiftSeconds": 8,
   "shiftPixels": 80,
   "blackoutMinutes": 0,
   "showClock": true,

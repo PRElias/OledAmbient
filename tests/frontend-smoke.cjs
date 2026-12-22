@@ -6,7 +6,7 @@ const path = require('node:path');
 const http = require('node:http');
 const assert = require('node:assert/strict');
 const root = path.resolve(__dirname,'../src/OledAmbient.Web');
-const config={brightness:.55, videoOpacity:.4, fps:30, shiftSeconds:60, shiftPixels:80, blackoutMinutes:1,
+const config={brightness:.55, videoOpacity:.4, shiftSeconds:8, shiftPixels:80, blackoutMinutes:1,
     showClock:true, showNews:true, newsSeconds:5, demo:true, videoStatus:'playlist',videoUrl:'/api/video?entry=0'};
 const news=Array.from({length:3},(_,i)=>({title:'Manchete de teste '+(i+1),url:'https://example.invalid/'+i,
   source:'Fonte de teste',author:'Autora de teste',publishedAt:'2026-12-21T12:00:00Z'}));

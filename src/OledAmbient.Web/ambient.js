@@ -45,7 +45,9 @@ async function init() {
       video.play().catch(()=>{video.hidden=true; $('notice').textContent=[...notices,'VÍDEO NÃO REPRODUZIDO'].join(' / ');});
     }
     updateClock(); clockTimer=setInterval(updateClock,1000);
-    shift(); shiftTimer=setInterval(shift,config.shiftSeconds*1000);
+    const shiftSeconds=Math.max(2,Number(config.shiftSeconds)||8);
+    $('widgets').style.transitionDuration=shiftSeconds+'s';
+    shift(); shiftTimer=setInterval(shift,shiftSeconds*1000);
     $('boot').hidden=true; scene.style.opacity=config.brightness;
     if(config.blackoutMinutes>0) blackTimer=setTimeout(blackout,config.blackoutMinutes*60000);
     try { if(config.showNews) window.AmbientNews?.start(config); } catch(e) { console.warn(e); }

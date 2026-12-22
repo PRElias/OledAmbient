@@ -12,7 +12,7 @@ public sealed record Settings
     public int MonitorHeight { get; init; }
     public double Brightness { get; init; } = 0.55;
     public double VideoOpacity { get; init; } = 0.4;
-    public int ShiftSeconds { get; init; } = 60;
+    public int ShiftSeconds { get; init; } = 8;
     public int ShiftPixels { get; init; } = 80;
     public int BlackoutMinutes { get; init; } = 0;
     public bool ShowClock { get; init; } = true;
@@ -52,7 +52,7 @@ public sealed record Settings
         return s with {
             Brightness = Math.Clamp(s.Brightness, 0.05, 1),
             VideoOpacity = Math.Clamp(s.VideoOpacity, 0, 1),
-            ShiftSeconds = Math.Clamp(s.ShiftSeconds, 10, 3600),
+            ShiftSeconds = Math.Clamp(s.ShiftSeconds, 2, 3600),
             ShiftPixels = Math.Clamp(s.ShiftPixels, 0, 200),
             BlackoutMinutes = Math.Clamp(s.BlackoutMinutes, 0, 120),
             NewsSeconds = Math.Clamp(s.NewsSeconds, 5, 120),

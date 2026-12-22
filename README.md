@@ -57,7 +57,7 @@ dotnet run --project src/OledAmbient.Screensaver -- --config
 | videoPath | vazio | Vazio usa a sequência da pasta `media` publicada. Pode apontar para outra pasta de vídeos ou para um único MP4/WebM fixo. Caminho inválido usa a pasta padrão e informa a falha. H.264 em MP4 é recomendado. |
 | brightness | 0.55 | Opacidade de toda a composição sobre preto; 0,05 a 1, não altera brilho físico. |
 | videoOpacity | 0.4 | Intensidade do vídeo, 0 a 1. Use 0 para fundo preto. |
-| shiftSeconds | 60 | Intervalo do deslocamento dos widgets; 10 a 3600. |
+| shiftSeconds | 8 | Intervalo entre novos destinos do relógio e das notícias; 2 a 3600 segundos. A transição dura o mesmo intervalo, com velocidade linear, para manter movimento contínuo. |
 | shiftPixels | 80 | Raio máximo configurado; 0 a 200, limitado ao espaço da tela. |
 | blackoutMinutes | 0 | Blackout interno opcional: 0 desativa (padrão); 1 a 120 minutos deixam a composição preta e pausam vídeo/animações. Prefira o protetor e o desligamento de tela do Windows. |
 | showClock | true | Exibe o relógio e a data. |
