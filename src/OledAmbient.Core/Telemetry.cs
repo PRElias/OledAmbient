@@ -9,7 +9,11 @@ public sealed record HardwareFrame(
     public static HardwareFrame Empty(string status) => new(null,null,null,null,null,null,null,status);
 }
 public sealed record AudioFrame(float[] Bands, float Level, string Status);
-public sealed class HardwareReader : IDisposable
+public interface IHardwareReader : IDisposable
+{
+    HardwareFrame Read();
+}
+public sealed class HardwareReader : IHardwareReader
 {
     readonly Computer _computer = new() { IsCpuEnabled = true, IsGpuEnabled = true, IsMemoryEnabled = true };
     bool _opened;

@@ -102,7 +102,11 @@ Depois de publicar, execute na raiz do projeto:
 .\tools\enable-idle.ps1
 ```
 
-Esse é o modo recomendado para manter as outras telas normais. Um processo leve, sem janela e sem captura de sensores/áudio, observa a inatividade de mouse e teclado. Após 30 segundos, abre o OledAmbient na tela configurada, no desktop normal; qualquer atividade fecha a janela. A próxima ativação aguarda outro período sem uso. A exibição usa uma janela sem bordas do tamanho do OLED, sem modo exclusivo, acima das janelas normais enquanto está aberta, sem ativar a janela ou focar o WebView. Ao abrir, move o cursor uma única vez para o centro do monitor principal; o cursor continua visível e livre. A tolerância inicial de 1,4 segundo evita que o reposicionamento encerre a exibição. O modo `--windowed` mantém o posicionamento do cursor. A interoperabilidade com Mouse Without Borders deve ser conferida na sessão real. As configurações de vídeo e widgets continuam em `%LOCALAPPDATA%\OledAmbient\settings.json`.
+Esse é o modo recomendado para manter as outras telas normais. Um processo sem janela observa a inatividade de mouse e teclado. Após 30 segundos, abre o OledAmbient na tela configurada, no desktop normal; qualquer atividade fecha a janela. A próxima ativação aguarda outro período sem uso. A exibição usa uma janela sem bordas do tamanho do OLED, sem modo exclusivo, acima das janelas normais enquanto está aberta, sem ativar a janela ou focar o WebView. Ao abrir, move o cursor uma única vez para o centro do monitor principal; o cursor continua visível e livre. A tolerância inicial de 1,4 segundo evita que o reposicionamento encerre a exibição. O modo `--windowed` mantém o posicionamento do cursor. A interoperabilidade com Mouse Without Borders deve ser conferida na sessão real. As configurações de vídeo e widgets continuam em `%LOCALAPPDATA%\OledAmbient\settings.json`.
+
+Com `showHardware` habilitado, o observador inicializa os sensores uma vez e mantém sua instância entre as exibições. As janelas recebem os dados por um pipe local restrito ao usuário atual, sem reabrir ou fechar os drivers a cada ativação. Após a leitura inicial, só há novas consultas quando uma janela solicita dados, no máximo uma vez por segundo; não há consultas periódicas com a tela fechada. A captura de áudio continua limitada à janela de exibição e não é mantida no observador.
+
+Essa separação evita os ciclos repetidos de inicialização/encerramento de sensores que podem provocar engasgos de áudio em alguns drivers. Iniciar ou parar o próprio observador ainda carrega ou libera os sensores uma vez. Se o serviço compartilhado estiver indisponível, os indicadores mostram indisponibilidade, sem tentar inicializar outros drivers na janela. Abrir o app manualmente usa o mesmo serviço quando o observador está ativo; uma execução avulsa sem observador mantém sensores próprios.
 
 O script registra o observador em `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` para iniciar no próximo logon do usuário e também o inicia imediatamente. Ele preserva as preferências de proteção de tela e energia do Windows. Se uma versão anterior tiver selecionado o `.scr` do OledAmbient, o script tenta restaurar o protetor anterior usando `artifacts\screensaver-settings.backup.json`. Mantenha a pasta publicada no mesmo local. `-Disable` para o observador e remove sua entrada de inicialização, sem alterar essas preferências.
 
@@ -212,6 +216,7 @@ Preto absoluto no fundo/blackout, opacidade configurável, deslocamento periódi
 ```powershell
 dotnet build -c Release
 dotnet run --project tests/IdleTiming -c Release
+dotnet run --project tests/AudioLifecycle -c Release
 dotnet run --project tests/News -c Release
 # Consulta os monitores conectados e o centro do monitor principal; requer Windows:
 dotnet run --project tests/MonitorPlacement -c Release

@@ -44,6 +44,21 @@ public sealed class TelemetryWorker(Settings settings, IHubContext<TelemetryHub>
     {
         try
         {
+            if (settings.UseSharedHardware)
+            {
+                using var sharedTimer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+                do
+                {
+                    try { Volatile.Write(ref _hardware, await SharedHardwareServer.ReadAsync(ct)); }
+                    catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
+                    catch (Exception ex)
+                    {
+                        Volatile.Write(ref _hardware, HardwareFrame.Empty("unavailable"));
+                        log.LogWarning(ex, "Sensores compartilhados indisponíveis; sem reabrir drivers na janela.");
+                    }
+                } while (await sharedTimer.WaitForNextTickAsync(ct));
+                return;
+            }
             using var reader = new HardwareReader();
             using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
             do

@@ -23,6 +23,8 @@ public sealed record Settings
     public int NewsSeconds { get; init; } = 15;
     public int NewsRefreshMinutes { get; init; } = 15;
     public bool Demo { get; init; } = false;
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool UseSharedHardware { get; init; }
 
     public static string Folder => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OledAmbient");

@@ -16,10 +16,20 @@ internal sealed class IdleWatcher : IDisposable
     uint? _launchedForInput;
     uint? _yieldedForInput, _nativeRequestedForInput;
     DisplayPowerMonitor? _power;
+    SharedHardwareServer? _hardware;
     long _startedAt;
     long _monitorProbeAt;
     bool _ownsMutex;
     static string StopEventName => $@"Local\OledAmbient.StopIdleWatcher.{Process.GetCurrentProcess().SessionId}";
+    static string MutexName => $@"Local\OledAmbient.IdleWatcher.{Process.GetCurrentProcess().SessionId}";
+    internal static bool IsRunning
+    {
+        get
+        {
+            try { using var mutex = Mutex.OpenExisting(MutexName); return true; }
+            catch (WaitHandleCannotBeOpenedException) { return false; }
+        }
+    }
 
     [StructLayout(LayoutKind.Sequential)]
     struct LastInput { public uint Size, Tick; }
@@ -30,15 +40,22 @@ internal sealed class IdleWatcher : IDisposable
     {
         _timeout = checked((uint)seconds * 1000);
         _stop = new EventWaitHandle(false, EventResetMode.AutoReset, StopEventName);
-        _mutex = new Mutex(true, $@"Local\OledAmbient.IdleWatcher.{Process.GetCurrentProcess().SessionId}", out _ownsMutex);
+        _mutex = new Mutex(true, MutexName, out _ownsMutex);
         if (!_ownsMutex) return;
         try { _power = new DisplayPowerMonitor(); }
+        catch (Exception ex) { App.WriteLog(ex); }
+        try { EnsureHardware(Settings.Load()); }
         catch (Exception ex) { App.WriteLog(ex); }
         _timer.Tick += Tick;
         _timer.Start();
     }
 
     internal bool Started => _ownsMutex;
+    void EnsureHardware(Settings settings)
+    {
+        if (_hardware is null && settings.ShowHardware && !settings.Demo)
+            _hardware = new SharedHardwareServer(report: App.WriteLog);
+    }
 
     internal static void RequestStop()
     {
@@ -97,14 +114,19 @@ internal sealed class IdleWatcher : IDisposable
             if (!IdleTiming.ShouldLaunch(unchecked((uint)Environment.TickCount), input.Tick, _timeout, _launchedForInput)) return;
             if (_monitorProbeAt != 0 && Stopwatch.GetElapsedTime(_monitorProbeAt).TotalSeconds < 2) return;
             _monitorProbeAt = Stopwatch.GetTimestamp();
-            try { MonitorPlacement.Select(Settings.Load()); }
+            try
+            {
+                var settings = Settings.Load();
+                MonitorPlacement.Select(settings);
+                EnsureHardware(settings);
+            }
             catch (TargetMonitorUnavailableException) { return; }
             CursorParking.MoveToPrimaryCenter();
             GetLastInputInfo(ref input);
             _launchedForInput = input.Tick;
             _startedAt = Stopwatch.GetTimestamp();
             App.WriteEvent("OledAmbient aberto por inatividade.");
-            _child = Process.Start(new ProcessStartInfo(Environment.ProcessPath!, "/s --cursor-positioned")
+            _child = Process.Start(new ProcessStartInfo(Environment.ProcessPath!, "/s --cursor-positioned --shared-hardware")
             {
                 UseShellExecute = false,
                 WorkingDirectory = AppContext.BaseDirectory
@@ -125,5 +147,6 @@ internal sealed class IdleWatcher : IDisposable
         _mutex.Dispose();
         _stop.Dispose();
         _power?.Dispose();
+        _hardware?.Dispose();
     }
 }
