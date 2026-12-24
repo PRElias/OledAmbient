@@ -12,6 +12,7 @@ internal sealed class IdleWatcher : IDisposable
     readonly uint _timeout;
     readonly Mutex _mutex;
     readonly EventWaitHandle _stop;
+    readonly GamepadActivity _gamepad = new();
     Process? _child;
     uint? _launchedForInput;
     uint? _yieldedForInput, _nativeRequestedForInput;
@@ -54,7 +55,10 @@ internal sealed class IdleWatcher : IDisposable
             if (_stop.WaitOne(0)) { Application.Current.Shutdown(); return; }
             var input = new LastInput { Size = (uint)Marshal.SizeOf<LastInput>() };
             if (!GetLastInputInfo(ref input)) return;
-            var elapsed = unchecked((uint)Environment.TickCount - input.Tick);
+            var now = unchecked((uint)Environment.TickCount);
+            var controllerActivity = _gamepad.Poll(now);
+            input.Tick = _gamepad.LatestInput(now, input.Tick);
+            var elapsed = unchecked(now - input.Tick);
             var windows = WindowsSession.Read();
             var displayOn = _power?.DisplayOn ?? true;
             var yield = IdleTiming.ShouldYield(elapsed, windows.SaverEnabled, windows.SaverSeconds,
@@ -75,7 +79,7 @@ internal sealed class IdleWatcher : IDisposable
             {
                 if (!_child.HasExited)
                 {
-                    if (yield || _yieldedForInput == input.Tick) { WindowCloseSignal.Request(_child); return; }
+                    if (controllerActivity || yield || _yieldedForInput == input.Tick) { WindowCloseSignal.Request(_child); return; }
                     // Let cursor repositioning settle before watching new input.
                     var startupMs = (long)Stopwatch.GetElapsedTime(_startedAt).TotalMilliseconds;
                     if (startupMs < 1400) _launchedForInput = input.Tick;
@@ -106,6 +110,7 @@ internal sealed class IdleWatcher : IDisposable
             catch (TargetMonitorUnavailableException) { return; }
             CursorParking.MoveToPrimaryCenter();
             GetLastInputInfo(ref input);
+            input.Tick = _gamepad.LatestInput(unchecked((uint)Environment.TickCount), input.Tick);
             _launchedForInput = input.Tick;
             _startedAt = Stopwatch.GetTimestamp();
             App.WriteEvent("OledAmbient aberto por inatividade.");

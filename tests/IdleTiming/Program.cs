@@ -35,4 +35,32 @@ using (var close = new WindowCloseSignal())
     WindowCloseSignal.Request(System.Diagnostics.Process.GetCurrentProcess());
     Check(close.Requested && !close.Requested, "Fechamento funciona sem depender de janela na barra de tarefas e consome o sinal.");
 }
-Console.WriteLine("20 verificações de inatividade e prioridade do Windows passaram.");
+var gamepad = new GamepadActivity();
+Check(!gamepad.Observe(0, default, 1000), "Controle parado não impede o protetor.");
+Check(gamepad.LatestInput(31000, 1000) == 1000, "Sem controle, preservar atividade de mouse/teclado.");
+Check(!gamepad.Observe(0, new() { LeftX = 1000, RightY = -1000, LeftTrigger = 30 }, 31000), "Ignorar drift e gatilho abaixo do limiar.");
+Check(gamepad.Observe(0, new() { Buttons = 0x1000 }, 31000), "Botão A conta como atividade.");
+Check(!IdleTiming.ShouldLaunch(31000, gamepad.LatestInput(31000, 1000), 30000, null), "Uso do controle impede abertura mesmo com mouse parado.");
+Check(gamepad.Observe(0, new() { Buttons = 0x1000 }, 61000), "Botão mantido pressionado continua contando.");
+Check(gamepad.Observe(0, default, 62000), "Soltar botão ou desconectar reinicia o prazo.");
+Check(!gamepad.Observe(0, default, 63000), "Controle solto não reinicia o prazo indefinidamente.");
+Check(!IdleTiming.ShouldLaunch(91999, gamepad.LatestInput(91999, 1000), 30000, null), "Aguardar prazo completo após soltar.");
+Check(IdleTiming.ShouldLaunch(92000, gamepad.LatestInput(92000, 1000), 30000, null), "Reativar normalmente após 30 segundos sem controle.");
+Check(gamepad.LatestInput(93000, 92500) == 92500, "Mouse mais recente prevalece.");
+Check(gamepad.Observe(1, new() { RightTrigger = 31 }, 94000), "Gatilho de outro controle conta.");
+Check(gamepad.Observe(2, new() { LeftX = -32768 }, 95000), "Analógico esquerdo negativo não causa overflow.");
+Check(gamepad.Observe(3, new() { RightY = 9000 }, 96000), "Analógico direito do quarto controle conta.");
+Check(!new GamepadState { Buttons = 0x0C00 }.Active, "Bits reservados não contam como botões.");
+var wrapped = new GamepadActivity();
+wrapped.Observe(0, new() { Buttons = 1 }, uint.MaxValue - 100);
+Check(wrapped.LatestInput(100, uint.MaxValue - 1000) == uint.MaxValue - 100, "Controle funciona na volta do contador a zero.");
+Check(MarshalSize() == 12, "Layout nativo do gamepad tem 12 bytes.");
+if (args.Contains("--gamepad-probe"))
+{
+    var probe = new GamepadActivity();
+    var active = probe.Poll(unchecked((uint)Environment.TickCount));
+    Console.WriteLine($"Leitura XInput concluída; controles conectados={probe.ConnectedCount}; atividade neste instante={active}.");
+}
+Console.WriteLine("37 verificações de inatividade, controle Xbox e prioridade do Windows passaram.");
+
+static int MarshalSize() => System.Runtime.InteropServices.Marshal.SizeOf<GamepadState>();

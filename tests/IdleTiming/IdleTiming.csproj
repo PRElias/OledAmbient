@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../src/OledAmbient.Screensaver/GamepadActivity.cs" Link="GamepadActivity.cs" />
     <Compile Include="../../src/OledAmbient.Screensaver/IdleTiming.cs" Link="IdleTiming.cs" />
     <Compile Include="../../src/OledAmbient.Screensaver/WindowsSession.cs" Link="WindowsSession.cs" />
     <Compile Include="../../src/OledAmbient.Screensaver/WindowCloseSignal.cs" Link="WindowCloseSignal.cs" />
