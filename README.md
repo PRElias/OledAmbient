@@ -68,6 +68,18 @@ dotnet run --project src/OledAmbient.Screensaver -- --config
 
 Exemplo de vídeo fixo: `"videoPath": "D:\\Wallpapers\\meu-video.mp4"` (duas barras invertidas por separador em JSON). Também aceita variáveis de ambiente como %USERPROFILE%. O vídeo é sempre mudo. O arquivo `settings.example.json` é somente um modelo; a configuração ativa fica em `%LOCALAPPDATA%\OledAmbient\settings.json`.
 
+### Câmera RTSP ao vivo
+
+O painel **AO VIVO** acompanha o movimento contínuo do relógio e das notícias, à direita da tela, sem áudio. Ele usa o VLC instalado em `Program Files\VideoLAN\VLC` para converter RTSP em MJPEG local (640 pixels de largura, 10 quadros/s). O [VLC permite combinar conversão e transmissão HTTP](https://docs.videolan.me/vlc-user/desktop/3.0/en/advanced/transcode/transcode_and_stream.html).
+
+Copie `live-stream.example.xspf` para **`live-stream.local.xspf` na raiz do projeto** e preencha somente o arquivo local com o endereço e as credenciais reais. É uma playlist XSPF comum, como a exportada pelo VLC; mantenha uma única faixa RTSP e `network-caching=1000`. Escape `&` como `&amp;` no XML. O arquivo local está no `.gitignore`; o exemplo versionado contém apenas marcadores.
+
+Ao compilar ou publicar, a playlist privada é copiada para junto do executável, **fora de `wwwroot`**. Ela continua sendo um arquivo com credenciais em texto: compartilhe somente o modelo, exclua a playlist ao distribuir o aplicativo. A API e a página recebem apenas o estado da câmera e uma URL local, sem o endereço RTSP. O VLC recebe o caminho do arquivo, sem credenciais na linha de comando. A saída de diagnóstico do VLC é descartada para evitar registrar o endereço privado.
+
+Reinicie a tela após alterar a playlist. Sem esse arquivo o painel fica desativado; arquivo inválido ou VLC ausente mostram uma mensagem no painel. Falhas de conexão são tentadas novamente após 10 segundos, sem interromper os demais elementos. A conversão funciona somente enquanto o painel está visível e para ao fechar a tela ou entrar em blackout. O modo `--demo` não conecta à câmera. Nenhuma porta é aberta para a rede: tanto o aplicativo quanto o conversor escutam apenas em `127.0.0.1`.
+
+Validação: `dotnet run --project tests/LiveStream -c Release`; acrescente `-- --camera` para verificar quadros reais usando a configuração privada local.
+
 ### Pasta e sequência dos vídeos
 
 Os arquivos permanecem em **`src/OledAmbient.Web/media/`**. O atalho local **Vídeos do OledAmbient.lnk**, na raiz do projeto, abre essa pasta com dois cliques. Adicione arquivos `.mp4` ou `.webm` diretamente nela e publique novamente para atualizar a cópia em `artifacts\win-x64\wwwroot\media\`.

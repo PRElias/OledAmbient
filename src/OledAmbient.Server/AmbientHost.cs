@@ -57,6 +57,7 @@ public static class AmbientHost
         var playlist = new VideoPlaylist(Path.Combine(root, "media"), storage.Folder, settings.VideoPath,
             ex => app.Logger.LogWarning(ex, "Não foi possível atualizar a sequência de vídeos; mantendo a tela."));
         string VideoUrl(int index) => "/api/video?entry=" + index;
+        var live = new LiveStream(AppContext.BaseDirectory);
         app.MapGet("/api/config", (HttpContext ctx) =>
         {
             ctx.Response.Headers.CacheControl = "no-store";
@@ -64,8 +65,14 @@ public static class AmbientHost
                 settings.Brightness, settings.VideoOpacity, settings.ShiftSeconds,
                 settings.ShiftPixels, settings.BlackoutMinutes, settings.ShowClock,
                 settings.ShowNews, settings.NewsSeconds, settings.Demo, videoStatus = playlist.Status,
-                videoCount = playlist.Files.Length, videoUrl = VideoUrl(playlist.InitialIndex)
+                videoCount = playlist.Files.Length, videoUrl = VideoUrl(playlist.InitialIndex),
+                liveStatus = settings.Demo ? "disabled" : live.Status
             });
+        });
+        app.MapGet("/api/live", async (HttpContext ctx) =>
+        {
+            if (settings.Demo) { ctx.Response.StatusCode = 404; return; }
+            await live.ServeAsync(ctx, app.Lifetime.ApplicationStopping);
         });
         app.MapGet("/api/news", (HttpContext ctx, NewsService news) =>
         {

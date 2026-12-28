@@ -13,6 +13,7 @@ artifacts/
 # Local settings, logs and browser profiles
 **/settings.json
 **/settings.local.json
+**/live-stream.local.xspf
 **/appsettings.*.local.json
 **/WebView2/
 *.log

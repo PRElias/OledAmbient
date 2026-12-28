@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <ItemGroup>
+    <Content Include="../../live-stream.local.xspf" Condition="Exists('../../live-stream.local.xspf')" Link="live-stream.local.xspf" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <ProjectReference Include="../OledAmbient.Core/OledAmbient.Core.csproj" />
     <Content Include="../OledAmbient.Web/**/*" Link="wwwroot/%(RecursiveDir)%(Filename)%(Extension)" TargetPath="wwwroot/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>

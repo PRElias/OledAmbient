@@ -2,6 +2,29 @@
 const $ = id => document.getElementById(id);
 const scene=$('scene'), video=$('background');
 let config, clockTimer, shiftTimer, blackTimer, black=false;
+let liveTimer;
+function stopLive() {
+  clearTimeout(liveTimer);
+  $('live-image').removeAttribute('src');
+  $('live-image').hidden=true;
+}
+function startLive() {
+  if(black || document.hidden || config?.liveStatus!=='ready') return;
+  $('live-status').textContent='Conectando à câmera…';
+  $('live-status').hidden=false;
+  $('live-image').src='/api/live?t='+Date.now();
+}
+$('live-image').addEventListener('load',()=>{
+  $('live-image').hidden=false; $('live-status').hidden=true;
+});
+$('live-image').addEventListener('error',()=>{
+  stopLive();
+  if(black || document.hidden) return;
+  $('live-status').textContent='Câmera indisponível · reconectando…';
+  $('live-status').hidden=false;
+  liveTimer=setTimeout(startLive,10000);
+});
+addEventListener('visibilitychange',()=>{if(document.hidden) stopLive(); else startLive();});
 function updateClock() {
   const now=new Date();
   $('clock').textContent=now.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
@@ -18,19 +41,24 @@ function blackout() {
   black=true;
   scene.style.transition='none'; scene.style.opacity='0'; scene.hidden=true; video.pause();
   clearInterval(clockTimer); clearInterval(shiftTimer);
+  stopLive();
   try { window.AmbientNews?.stop(); } catch(e) { console.warn(e); }
 
 }
 function post(message) { window.chrome?.webview?.postMessage(message); }
 addEventListener('keydown', e=>post(e.key==='Escape'?'escape':'activity'));
 addEventListener('pointerdown',()=>post('activity'));
-addEventListener('pagehide',()=>{clearTimeout(blackTimer);try{window.AmbientNews?.stop();}catch(e){console.warn(e);}});
+addEventListener('pagehide',()=>{stopLive();clearTimeout(blackTimer);try{window.AmbientNews?.stop();}catch(e){console.warn(e);}});
 async function init() {
   try {
     const response=await fetch('/api/config',{cache:'no-store'});
     if(!response.ok) throw new Error('Configuração HTTP '+response.status);
     config=await response.json();
     $('clock-widget').hidden=!config.showClock;
+    $('live-widget').hidden=!config.liveStatus || config.liveStatus==='disabled';
+    if(config.liveStatus==='ready') startLive();
+    else if(config.liveStatus==='missing-player') $('live-status').textContent='Instale o VLC para exibir a câmera';
+    else if(config.liveStatus==='invalid') $('live-status').textContent='Configuração da câmera inválida';
     const notices=[];
     if(config.demo) notices.push('MODO DEMONSTRAÇÃO · NOTÍCIAS DESATIVADAS');
     if(config.videoStatus==='fallback') notices.push('VÍDEO CONFIGURADO NÃO ENCONTRADO · USANDO PASTA LOCAL');
