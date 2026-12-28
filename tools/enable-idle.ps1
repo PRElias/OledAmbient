@@ -1,6 +1,6 @@
 [CmdletBinding(SupportsShouldProcess)]
 param(
-    [ValidateRange(1, 86400)][int]$IdleSeconds = 30,
+    [ValidateRange(1, 86400)][int]$IdleSeconds = 60,
     [ValidateSet('win-x64', 'win-arm64')][string]$Runtime = 'win-x64',
     [switch]$Disable,
     [switch]$DisableBlackout

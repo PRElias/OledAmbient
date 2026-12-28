@@ -1,4 +1,4 @@
-﻿# OledAmbient
+# OledAmbient
 
 Aplicativo ambiente para Windows 11, orientado a OLED: vídeo em loop, relógio e manchetes alternadas com histórico local de links. Não utiliza sensores de hardware, captura de áudio nem gráfico musical. As notícias usam feeds RSS públicos e podem ser desativadas.
 
@@ -104,7 +104,7 @@ Esse modo pode escurecer os demais monitores. Para mantê-los normais, use o obs
 
 Argumentos: `/s` = janela sem bordas do tamanho do monitor; `/c` ou `--config` = editar configurações (Bloco de Notas); `/p` = sai sem abrir janela (prévia embutida do painel de controle **não implementada**). Executar sem argumento abre a janela sem bordas do tamanho do monitor. `--demo` e `--windowed` podem ser combinados. Outros monitores não são cobertos.
 
-### Ativar somente no OLED após 30 segundos
+### Ativar somente no OLED após 60 segundos
 
 Depois de publicar, execute na raiz do projeto:
 
@@ -112,11 +112,11 @@ Depois de publicar, execute na raiz do projeto:
 .\tools\enable-idle.ps1
 ```
 
-Esse é o modo recomendado para manter as outras telas normais. Um processo sem janela observa a inatividade de mouse e teclado. Após 30 segundos, abre o OledAmbient na tela configurada, no desktop normal; qualquer atividade fecha a janela. A próxima ativação aguarda outro período sem uso. A exibição usa uma janela sem bordas do tamanho do OLED, sem modo exclusivo, acima das janelas normais enquanto está aberta, sem ativar a janela ou focar o WebView. Ao abrir, move o cursor uma única vez para o centro do monitor principal; o cursor continua visível e livre. A tolerância inicial de 1,4 segundo evita que o reposicionamento encerre a exibição. O modo `--windowed` mantém o posicionamento do cursor. A interoperabilidade com Mouse Without Borders deve ser conferida na sessão real. As configurações de vídeo e widgets continuam em `%LOCALAPPDATA%\OledAmbient\settings.json`.
+Esse é o modo recomendado para manter as outras telas normais. Um processo sem janela observa a inatividade de mouse e teclado. Após 60 segundos, abre o OledAmbient na tela configurada, no desktop normal; qualquer atividade fecha a janela. A próxima ativação aguarda outro período sem uso. A exibição usa uma janela sem bordas do tamanho do OLED, sem modo exclusivo, acima das janelas normais enquanto está aberta, sem ativar a janela ou focar o WebView. Ao abrir, move o cursor uma única vez para o centro do monitor principal; o cursor continua visível e livre. A tolerância inicial de 1,4 segundo evita que o reposicionamento encerre a exibição. O modo `--windowed` mantém o posicionamento do cursor. A interoperabilidade com Mouse Without Borders deve ser conferida na sessão real. As configurações de vídeo e widgets continuam em `%LOCALAPPDATA%\OledAmbient\settings.json`.
 
 
 
-O observador também consulta até quatro controles Xbox compatíveis com XInput a cada 250 ms. Botões, gatilhos e analógicos em uso reiniciam a contagem e fecham uma exibição aberta, inclusive durante a tolerância inicial do mouse. Um botão ou analógico mantido pressionado continua contando como uso. Pequenas oscilações dos analógicos são filtradas pelas zonas mortas padrão do XInput; apenas manter o controle conectado não impede a ativação. Após parar de usar o controle, a contagem de 30 segundos recomeça. A leitura não envia comandos ao jogo, não vibra o controle e não simula mouse/teclado. As preferências e a ativação própria do protetor do Windows continuam sob controle do sistema.
+O observador também consulta até quatro controles Xbox compatíveis com XInput a cada 250 ms. Botões, gatilhos e analógicos em uso reiniciam a contagem e fecham uma exibição aberta, inclusive durante a tolerância inicial do mouse. Um botão ou analógico mantido pressionado continua contando como uso. Pequenas oscilações dos analógicos são filtradas pelas zonas mortas padrão do XInput; apenas manter o controle conectado não impede a ativação. Após parar de usar o controle, a contagem de 60 segundos recomeça. A leitura não envia comandos ao jogo, não vibra o controle e não simula mouse/teclado. As preferências e a ativação própria do protetor do Windows continuam sob controle do sistema.
 
 O script registra o observador em `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` para iniciar no próximo logon do usuário e também o inicia imediatamente. Ele preserva as preferências de proteção de tela e energia do Windows. Se uma versão anterior tiver selecionado o `.scr` do OledAmbient, o script tenta restaurar o protetor anterior usando `artifacts\screensaver-settings.backup.json`. Mantenha a pasta publicada no mesmo local. `-Disable` para o observador e remove sua entrada de inicialização, sem alterar essas preferências.
 
@@ -137,7 +137,7 @@ Com `blackoutMinutes: 0`, a composição não fica preta por um temporizador int
 .\tools\enable-idle.ps1 -Disable
 ```
 
-O argumento `--idle=30` executa o observador; `--stop-idle` solicita sua parada. O argumento `/s` e o atalho do executável continuam abrindo a janela imediatamente. Para usar a integração nativa do Windows, há também `tools\enable-screensaver.ps1`, mas ela escurece os outros monitores.
+O argumento `--idle=60` executa o observador; `--stop-idle` solicita sua parada. O argumento `/s` e o atalho do executável continuam abrindo a janela imediatamente. Para usar a integração nativa do Windows, há também `tools\enable-screensaver.ps1`, mas ela escurece os outros monitores.
 
 ### Manchetes e histórico dos links
 
